@@ -1,228 +1,129 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BriefcaseBusiness,
-  ChevronRight,
-  Command,
-  FileText,
-  FolderKanban,
-  House,
-  Mail,
-  Menu,
-  MessageCircle,
-  Moon,
-  Search,
-  Sun,
-  Trophy,
-  UserRound,
-  Wrench,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { navItems, socialLinks } from "@/data/portfolio";
-import { CommandPalette } from "@/components/layout/CommandPalette";
+import { ArrowUpRight, Moon, Search, Sun, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { HUB_URL, navItems } from "@/data/portfolio";
+import { HeaderSearch, type SearchIndex } from "@/components/layout/HeaderSearch";
 
-const mobileNavIcons: Record<string, LucideIcon> = {
-  Home: House,
-  About: UserRound,
-  Experience: BriefcaseBusiness,
-  Projects: FolderKanban,
-  Skills: Wrench,
-  Achievements: Trophy,
-  Resume: FileText,
-  Contact: Mail,
-};
-
-export function SiteHeader() {
+// Same layout as the hub's header: brand on the left, search in the true centre, actions on the right.
+// The pages sit underneath in the hub's tab bar (pills, active one inverted), which scrolls sideways on phones.
+export function SiteHeader({ searchIndex }: { searchIndex: SearchIndex }) {
   const pathname = usePathname();
-  const whatsappLink = socialLinks.find((social) => social.label === "WhatsApp")?.href ?? "https://wa.me/601158955662";
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [lightMode, setLightMode] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const reducedMotion = useReducedMotion();
-  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-  const mobileNavRef = useRef<HTMLElement | null>(null);
+  // null until mounted: the inline script in layout.tsx sets the real theme before paint.
+  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const tabsRef = useRef<HTMLElement | null>(null);
 
-  const closeMobileMenu = useCallback(() => {
-    if (!mobileOpen) return;
-    setMobileOpen(false);
-    window.requestAnimationFrame(() => menuButtonRef.current?.focus());
-  }, [mobileOpen]);
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  }, []);
 
-  const handleMobileNavKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Tab") return;
-
-    const links = mobileNavRef.current?.querySelectorAll<HTMLAnchorElement>("a");
-    if (!links?.length) return;
-
-    const firstLink = links[0];
-    const lastLink = links[links.length - 1];
-
-    if (event.shiftKey && document.activeElement === firstLink) {
-      event.preventDefault();
-      lastLink.focus();
-    } else if (!event.shiftKey && document.activeElement === lastLink) {
-      event.preventDefault();
-      firstLink.focus();
-    }
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("yusuf-theme", next); } catch {}
   };
 
+  // Phones: the search field hides behind a button; it opens as a row under the bar.
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-      }
+    if (!searchOpen) return;
+    inputRef.current?.focus();
+    const onDown = (event: PointerEvent) => { if (!headerRef.current?.contains(event.target as Node)) setSearchOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [searchOpen]);
 
-      if (event.key === "Escape" && mobileOpen) {
-        event.preventDefault();
-        closeMobileMenu();
-      }
+  // Sticky bars under the header (the Work catalogue's tab bar) sit at --site-header-h.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const update = () => document.documentElement.style.setProperty("--site-header-h", `${Math.round(header.getBoundingClientRect().height)}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  // Small screens, as on the hub: the header hides while scrolling down and returns on the way up.
+  // It stays while the search is open or something in it has focus.
+  useEffect(() => {
+    const root = document.documentElement;
+    const narrow = window.matchMedia("(max-width: 900px)");
+    let lastY = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastY;
+      const busy = searchOpen || Boolean(headerRef.current?.contains(document.activeElement));
+      if (!narrow.matches || y < 60 || busy || delta < -6) delete root.dataset.header;
+      else if (delta > 6 && y > 140) root.dataset.header = "hidden";
+      if (Math.abs(delta) > 6 || y < 60) lastY = y;
     };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [closeMobileMenu, mobileOpen]);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = lightMode ? "light" : "dark";
-  }, [lightMode]);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
+    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!mobileNavRef.current?.contains(target) && !menuButtonRef.current?.contains(target)) {
-        closeMobileMenu();
-      }
-    };
-
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [closeMobileMenu, mobileOpen]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.requestAnimationFrame(() => mobileNavRef.current?.querySelector<HTMLAnchorElement>("a")?.focus());
-
+    narrow.addEventListener("change", update);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("scroll", onScroll);
+      narrow.removeEventListener("change", update);
+      if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [mobileOpen]);
+  }, [searchOpen]);
+  useEffect(() => () => { delete document.documentElement.dataset.header; }, []);
 
+  useEffect(() => { setSearchOpen(false); }, [pathname]);
+
+  // Keep the active tab in view when the tab bar scrolls sideways.
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(min-width: 1051px)");
-    const closeOnDesktop = (event: MediaQueryListEvent) => {
-      if (event.matches) setMobileOpen(false);
-    };
-
-    mediaQuery.addEventListener("change", closeOnDesktop);
-    return () => mediaQuery.removeEventListener("change", closeOnDesktop);
-  }, []);
+    const bar = tabsRef.current?.querySelector<HTMLElement>(".hub-tabs");
+    const active = bar?.querySelector<HTMLElement>("a.active");
+    if (bar && active) bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
 
   return (
-    <>
-      <header className={scrolled ? "site-header scrolled" : "site-header"}>
-        <div className="nav-shell">
-          <Link className="brand" href="/" onClick={closeMobileMenu} aria-label="Yusuf Aiman home">
-            <span className="brand-name">Yusuf Aiman</span>
-          </Link>
+    <header className={`site-header hub-header ${searchOpen ? "search-open" : ""}`} ref={headerRef}>
+      <div className="hub-header-inner">
+        <Link className="brand" href="/" aria-label="Yusuf Aiman home">
+          <Image src="/logo.png" alt="" width={36} height={36} priority />
+          <span className="brand-name"><strong>yusufaimxn</strong><small>Full-Stack Developer</small></span>
+        </Link>
 
-          <nav className="desktop-nav" aria-label="Primary navigation">
-            {navItems.map((item) => (
-              <Link className={pathname === item.href ? "active" : ""} href={item.href} key={item.href} aria-current={pathname === item.href ? "page" : undefined}>
-                {pathname === item.href && <motion.span className="active-nav-indicator" layoutId="active-nav-indicator" transition={{ duration: reducedMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }} aria-hidden="true" />}
+        <HeaderSearch searchIndex={searchIndex} inputRef={inputRef} />
+
+        <div className="header-actions">
+          <button className="header-search-toggle" type="button" onClick={() => setSearchOpen((open) => !open)} aria-label={searchOpen ? "Close search" : "Search"} aria-expanded={searchOpen}>
+            {searchOpen ? <X size={17} strokeWidth={1.8} /> : <Search size={17} strokeWidth={1.8} />}
+          </button>
+          <a className="header-hub" href={HUB_URL} target="_blank" rel="noreferrer" title="Yusuf Aiman Hub: resources, courses, apps and services">
+            <span>Hub</span>
+            <ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
+            <span className="sr-only">(opens the Yusuf Aiman Hub in a new tab)</span>
+          </a>
+          <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+            {theme === "dark" ? <Moon size={17} strokeWidth={1.8} /> : <Sun size={17} strokeWidth={1.8} />}
+          </button>
+        </div>
+      </div>
+
+      <nav className="hub-tabs-bar" aria-label="Primary navigation" ref={tabsRef}>
+        <div className="hub-tabs">
+          {navItems.map((item) => {
+            const active = item.href === "/" ? pathname === "/" : (item.match ?? [item.href]).some((path) => pathname === path || pathname.startsWith(`${path}/`));
+            return (
+              <Link className={active ? "active" : ""} href={item.href} key={item.href} aria-current={active ? "page" : undefined}>
                 {item.label}
               </Link>
-            ))}
-          </nav>
-
-          <div className="nav-actions">
-            <a className="header-connect" href={whatsappLink} target="_blank" rel="noreferrer" aria-label="Connect with Yusuf Aiman on WhatsApp">
-              <MessageCircle size={15} strokeWidth={1.8} aria-hidden="true" />
-              <span>Let&apos;s connect</span>
-            </a>
-            <button className="icon-button command-trigger" onClick={() => setPaletteOpen(true)} aria-label="Open command palette">
-              <Search size={16} />
-              <span className="shortcut"><Command size={12} />K</span>
-            </button>
-            <button className="icon-button theme-button" onClick={() => setLightMode((mode) => !mode)} aria-label="Toggle colour theme">
-              {lightMode ? <Moon size={16} /> : <Sun size={16} />}
-            </button>
-            <button
-              ref={menuButtonRef}
-              className="icon-button mobile-menu-button"
-              onClick={() => setMobileOpen((open) => !open)}
-              aria-controls="mobile-navigation"
-              aria-expanded={mobileOpen}
-              aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            >
-              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
-          </div>
+            );
+          })}
         </div>
-
-        <AnimatePresence initial={false}>
-          {mobileOpen && (
-            <motion.nav
-              ref={mobileNavRef}
-              id="mobile-navigation"
-              className="mobile-nav"
-              aria-label="Mobile navigation"
-              initial={reducedMotion ? false : { opacity: 0, y: -8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
-              transition={{ duration: reducedMotion ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
-              onKeyDown={handleMobileNavKeyDown}
-            >
-              <div className="mobile-nav-heading">
-                <span>NAVIGATION</span>
-                <span>01 / 08</span>
-              </div>
-
-              <div className="mobile-nav-list">
-                {navItems.map((item) => {
-                  const Icon = mobileNavIcons[item.label] ?? FolderKanban;
-                  const active = pathname === item.href;
-
-                  return (
-                    <Link className={active ? "active" : ""} href={item.href} key={item.href} onClick={closeMobileMenu} aria-current={active ? "page" : undefined}>
-                      <span className="mobile-nav-link-main">
-                        <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </span>
-                      <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
-                    </Link>
-                  );
-                })}
-              </div>
-
-              <div className="mobile-nav-footer">
-                <strong>Full-Stack Developer</strong>
-                <span>Based in Cyberjaya, Malaysia</span>
-              </div>
-            </motion.nav>
-          )}
-        </AnimatePresence>
-      </header>
-      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
-    </>
+      </nav>
+    </header>
   );
 }

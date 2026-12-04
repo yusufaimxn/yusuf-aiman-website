@@ -1,4 +1,4 @@
-import { AchievementsPageContent } from "@/components/achievements/AchievementsPage";
+import { WorkPage } from "@/components/work/WorkPage";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -7,6 +7,6 @@ export const metadata = createPageMetadata({
   path: "/achievements",
 });
 
-export default function AchievementsPage() {
-  return <AchievementsPageContent />;
+export default function Page() {
+  return <WorkPage tab="achievements" />;
 }

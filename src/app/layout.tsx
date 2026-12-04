@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { AmbientBackground } from "@/components/background/AmbientBackground";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { ScrollProgress } from "@/components/motion/ScrollProgress";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { personSchema, siteName, siteUrl, websiteSchema } from "@/lib/seo";
+import { getProjects, getPublicSkills } from "@/lib/content";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,6 +35,15 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-theme="dark"><body><StructuredData data={[{ ...personSchema, "@id": `${siteUrl}/#person` }, { ...websiteSchema, "@id": `${siteUrl}/#website` }]} /><div className="site-shell"><AmbientBackground /><ScrollProgress /><SiteHeader /><PageTransition>{children}</PageTransition><SiteFooter /></div></body></html>;
+// Same theme key as the hub and admin. Runs before paint so the saved theme never flashes.
+const themeScript = `try{var t=localStorage.getItem("yusuf-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [projects, skills] = await Promise.all([getProjects(), getPublicSkills()]);
+  // Only what the header search needs, to keep the client payload small.
+  const searchIndex = {
+    projects: projects.map(({ slug, name, category, coverImage }) => ({ slug, name, category, coverImage })),
+    skills: skills.map(({ name, primaryCategory }) => ({ name, primaryCategory })),
+  };
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head><body><StructuredData data={[{ ...personSchema, "@id": `${siteUrl}/#person` }, { ...websiteSchema, "@id": `${siteUrl}/#website` }]} /><div className="site-shell"><ScrollProgress /><SiteHeader searchIndex={searchIndex} /><PageTransition>{children}</PageTransition><SiteFooter /></div></body></html>;
 }

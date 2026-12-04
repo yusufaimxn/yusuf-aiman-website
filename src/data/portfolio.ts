@@ -18,6 +18,7 @@ export type Project = {
   summary: string;
   coverImage?: string;
   detailsAvailable?: boolean;
+  liveUrl?: string;
 };
 
 export type AchievementCategory =
@@ -361,6 +362,8 @@ export type Skill = {
   secondaryCategories: SkillCategory[];
   description: string;
   icon: string;
+  /** An uploaded logo from the admin; shown instead of the built-in icon. */
+  logoUrl?: string;
   featured: boolean;
   verificationStatus: SkillVerificationStatus;
   relatedProjectIds: string[];
@@ -620,16 +623,30 @@ export const achievements: Achievement[] = [
   },
 ];
 
-export const navItems = [
+// Header tabs. "Work" is the one catalogue page; its four tabs each keep their own URL.
+export const workPaths = ["/projects", "/experience", "/skills", "/achievements"];
+export const navItems: { label: string; href: string; match?: string[] }[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
-  { label: "Experience", href: "/experience" },
+  { label: "Work", href: "/projects", match: workPaths },
+  { label: "Resume", href: "/resume" },
+  { label: "Contact", href: "/contact" },
+];
+
+// Pages the header search can jump to.
+export const searchPages = [
+  { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
   { label: "Projects", href: "/projects" },
+  { label: "Experience", href: "/experience" },
   { label: "Skills", href: "/skills" },
   { label: "Achievements", href: "/achievements" },
   { label: "Resume", href: "/resume" },
   { label: "Contact", href: "/contact" },
 ];
+
+/** The sister site: resources, courses, apps and services. Linked from the header. */
+export const HUB_URL = "https://hub.yusufaiman.me/";
 
 export const socialLinks = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/yusuf-aiman-2810562b9" },

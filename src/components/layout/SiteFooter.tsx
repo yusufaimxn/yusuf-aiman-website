@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { navItems, socialLinks } from "@/data/portfolio";
@@ -7,6 +8,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="footer-top">
         <div>
+          <Link className="brand footer-brand" href="/" aria-label="Yusuf Aiman home"><Image src="/logo.png" alt="" width={36} height={36} /><span className="brand-name"><strong>yusufaimxn</strong><small>Thoughtful software, built to move.</small></span></Link>
           <p className="eyebrow">Yusuf Aiman / 2026</p>
           <h2>Thoughtful software, built to move.</h2>
         </div>

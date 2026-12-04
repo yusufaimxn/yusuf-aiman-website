@@ -7,13 +7,7 @@ export function ProjectCard({ project, index = 0, className = "" }: { project: P
   return (
     <article className={`project-card project-card-${(index % 3) + 1} ${className}`.trim()}>
       <div className={`project-visual ${project.coverImage ? "project-visual-image" : ""}`} aria-hidden="true">
-        {project.coverImage ? <Image className="project-cover-image" src={project.coverImage} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" /> : <>
-          <span className="visual-orbit orbit-one" />
-          <span className="visual-orbit orbit-two" />
-          <span className="visual-line line-one" />
-          <span className="visual-line line-two" />
-          <span className="visual-cursor">_</span>
-        </>}
+        {project.coverImage ? <Image className="project-cover-image" src={project.coverImage} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" /> : <span className="project-visual-mono" aria-hidden="true"><strong>{project.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase()}</strong></span>}
         <span className="visual-index">0{index + 1}</span>
       </div>
       <div className="project-card-body">

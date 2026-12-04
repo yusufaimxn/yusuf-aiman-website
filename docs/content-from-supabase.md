@@ -1,0 +1,41 @@
+# Content from Supabase
+
+Projects, experience, skills, achievements, the About page and the resume are managed in the admin (admin.yusufaiman.me). They are stored in the shared Supabase project, in the `projects`, `experiences`, `skills`, `achievements`, `about_sections` and `resumes` tables.
+
+## How it works
+
+- `src/lib/content.ts` is server-only. Its `getProjects()`, `getExperiences()`, `getSkills()`, `getPublicSkills()`, `getAchievements()`, `getAboutSections()` and `getResume()` read published rows through the Supabase REST API, using the publishable key.
+- Responses are cached and revalidated every **60 seconds** (`CONTENT_REVALIDATE`), so an admin edit is visible within about a minute, with no deploy.
+- **Fallback**: if the env vars are missing, the request fails, or a table returns no rows, the in-code data is used: `src/data/portfolio.ts`, `src/data/experiences.ts` for experience `src/data/about.ts` for the About page and `src/data/resume.ts` for the resume.
+- **Skill logos**: `skills.logo_url` (uploaded in the admin) replaces the built-in icon. Without one, `lib/skill-icons.tsx` gives the brand mark in its brand colour (black/white marks use the text colour), and capabilities a fixed colour from a small palette.
+- Pages fetch on the server and pass plain data to client components as props:
+  - the home page (About intro and facts, featured projects, roles, achievements, resume toolkit);
+  - the **Work catalogue** (`components/work/WorkCatalog.tsx`, loaded by `WorkPage.tsx`);
+  - the header search, which gets a small search index from `layout.tsx`.
+- **Work catalogue**: `/projects`, `/experience`, `/skills` and `/achievements` are one page laid out like the hub home (hero stats, sticky tabs, Category and Sort dropdowns, hub cards). Each URL opens its own tab; switching tabs uses `history.pushState`. Categories in the filter come from the data, so a new category added in the admin shows up by itself. In the header, all four are the single "Work" tab.
+- **New projects** created in the admin get a page at `/projects/<slug>` on first visit (`dynamicParams`).
+- **Case studies** stay in `src/data/project-case-studies.ts`. A project without one uses the generic layout.
+- **New categories** created in the admin appear as extra filters after the built-in ones.
+
+## Still from code
+
+Navigation and social links still come from code.
+
+## About page
+
+`/about` is built from `about_sections`, one row per section, in admin order. The `hero` row fills the top (title, paragraph, stats); every other row becomes a section and a pill in the sticky bar (its small label). Kinds: `text` (paragraphs separated by a blank line), `facts` (label and value rows), `timeline` (period, title, subtitle, description), `list` (numbered points). In titles, `*words*` become the italic accent. The shapes are documented at the top of `src/data/about.ts`. The resume's skill and project links do too.
+
+## Environment
+
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key (read-only; RLS only exposes published rows) |
+
+Set both in `.env.local` and in Vercel → Settings → Environment Variables. Never use the secret or `service_role` key.
+
+## Resume
+
+`/resume` shows the featured published row of `resumes` (or the first published one), built in the admin's Resume builder. `getResume()` looks up the picked experience, projects, achievements and skills by slug in their own tables, so a renamed project or updated period shows on the resume too; picks that are missing or unpublished are skipped. Experience and projects use the resume's own bullet points, or their short description when there are none. Skills are grouped by their category.
+
+The page is a standard resume (header, summary, experience, projects, education, skills, achievements, additional). **Download PDF** opens the uploaded PDF when the resume has one; otherwise it prints the page, and the print styles in `globals.css` turn it into a plain black-on-white A4 document.

@@ -56,7 +56,12 @@ export type SkillIconDefinition =
   | { type: "lucide"; icon: LucideIcon; color: string };
 
 const brand = (icon: SimpleIcon, color = `#${icon.hex}`): SkillIconDefinition => ({ type: "brand", icon, color });
-const capability = (icon: LucideIcon, color = "#4F8CFF"): SkillIconDefinition => ({ type: "lucide", icon, color });
+// Capabilities have no brand colour: each gets one from this palette, picked from its key so it never changes.
+const capability = (icon: LucideIcon, color = ""): SkillIconDefinition => ({ type: "lucide", icon, color });
+const PALETTE = ["#2563EB", "#7C3AED", "#DB2777", "#EA580C", "#059669", "#0891B2", "#CA8A04", "#DC2626", "#4F46E5", "#0D9488"];
+const paletteFor = (key: string) => PALETTE[[...key].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
+// Marks whose brand colour is black or white use the text colour, so they show in both themes.
+const INK = "var(--fg)";
 
 export const skillIconRegistry: Record<string, SkillIconDefinition> = {
   javascript: brand(siJavascript),
@@ -66,7 +71,7 @@ export const skillIconRegistry: Record<string, SkillIconDefinition> = {
   html5: brand(siHtml5),
   css3: brand(siCss),
   react: brand(siReact),
-  nextjs: brand(siNextdotjs, "#FFFFFF"),
+  nextjs: brand(siNextdotjs, INK),
   "tailwind-css": brand(siTailwindcss),
   laravel: brand(siLaravel),
   supabase: brand(siSupabase),
@@ -84,9 +89,9 @@ export const skillIconRegistry: Record<string, SkillIconDefinition> = {
   "dynamic-routing": capability(Route),
   "web-accessibility": capability(Accessibility),
   "visual-studio-code": capability(Code2),
-  vercel: brand(siVercel, "#FFFFFF"),
+  vercel: brand(siVercel, INK),
   git: brand(siGit),
-  github: brand(siGithub, "#FFFFFF"),
+  github: brand(siGithub, INK),
   figma: brand(siFigma),
   "ui-ux-design": capability(MousePointer2),
   "design-systems": capability(Component),
@@ -111,7 +116,8 @@ export const skillIconRegistry: Record<string, SkillIconDefinition> = {
 };
 
 export function getSkillIconDefinition(iconKey: string): SkillIconDefinition {
-  return skillIconRegistry[iconKey] ?? capability(Bot);
+  const definition = skillIconRegistry[iconKey] ?? capability(Bot);
+  return definition.color ? definition : { ...definition, color: paletteFor(iconKey) };
 }
 
 export function validateSkillIconRegistry(skillIds: readonly string[]) {

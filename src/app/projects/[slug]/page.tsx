@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProjectCaseStudy } from "@/components/projects/ProjectCaseStudy";
-import { projects } from "@/data/portfolio";
+import type { Project } from "@/data/portfolio";
+import { getProjects } from "@/lib/content";
 import { getProjectCaseStudy } from "@/data/project-case-studies";
 import { StructuredData } from "@/components/seo/StructuredData";
 import { createBreadcrumbSchema, createPageMetadata, createProjectSchema } from "@/lib/seo";
 
-export function generateStaticParams() {
-  return projects.map((project) => ({ slug: project.slug }));
+export async function generateStaticParams() {
+  return (await getProjects()).map((project) => ({ slug: project.slug }));
 }
 
-function findProject(slug: string) {
+function findProject(projects: Project[], slug: string) {
   return projects.find((project) => project.slug === slug);
 }
 
-function getRelatedProjects(slug: string) {
-  const project = findProject(slug);
+function getRelatedProjects(projects: Project[], slug: string) {
+  const project = findProject(projects, slug);
   if (!project) return [];
 
   return projects
@@ -30,7 +31,7 @@ function getRelatedProjects(slug: string) {
     .map(({ candidate }) => candidate);
 }
 
-function getAdjacentProject(slug: string, direction: -1 | 1) {
+function getAdjacentProject(projects: Project[], slug: string, direction: -1 | 1) {
   const index = projects.findIndex((project) => project.slug === slug);
   if (index < 0) return projects[0];
   return projects[(index + direction + projects.length) % projects.length];
@@ -38,7 +39,8 @@ function getAdjacentProject(slug: string, direction: -1 | 1) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const project = findProject(slug);
+  const projects = await getProjects();
+  const project = findProject(projects, slug);
   if (!project) return createPageMetadata({ title: "Project not found | Yusuf Aiman", description: "The requested Yusuf Aiman project page could not be found.", path: `/projects/${slug}`, noIndex: true });
 
   const caseStudy = getProjectCaseStudy(project);
@@ -53,13 +55,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProjectCaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const project = findProject(slug);
+  const projects = await getProjects();
+  const project = findProject(projects, slug);
   if (!project) notFound();
 
   const projectIndex = projects.findIndex((item) => item.slug === project.slug);
   const caseStudy = getProjectCaseStudy(project);
-  const previousProject = getAdjacentProject(project.slug, -1);
-  const nextProject = getAdjacentProject(project.slug, 1);
+  const previousProject = getAdjacentProject(projects, project.slug, -1);
+  const nextProject = getAdjacentProject(projects, project.slug, 1);
 
   return (
     <>
@@ -68,7 +71,7 @@ export default async function ProjectCaseStudyPage({ params }: { params: Promise
         project={project}
         caseStudy={caseStudy}
         projectNumber={String(projectIndex + 1).padStart(2, "0")}
-        relatedProjects={getRelatedProjects(project.slug)}
+        relatedProjects={getRelatedProjects(projects, project.slug)}
         previousProject={previousProject}
         nextProject={nextProject}
       />

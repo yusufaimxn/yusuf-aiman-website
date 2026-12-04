@@ -1,6 +1,6 @@
-import { Mail } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { ContactForm } from "@/components/contact/ContactForm";
-import { socialLinks } from "@/data/portfolio";
+import { HUB_URL, socialLinks } from "@/data/portfolio";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -9,6 +9,78 @@ export const metadata = createPageMetadata({
   path: "/contact",
 });
 
+const EMAIL = "myusufaiman05@gmail.com";
+const social = (label: string) => socialLinks.find((item) => item.label === label)?.href ?? "";
+const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+// Laid out like About and Resume: the hub hero, then sections with the heading on the left and content on the right.
 export default function ContactPage() {
-  return <main><section className="page-hero"><div className="container"><p className="eyebrow">Contact / 07</p><h1>Let&apos;s build something meaningful.</h1><p className="page-hero-copy">I&apos;m open to software development opportunities, professional collaborations, and conversations about technology and digital products.</p></div></section><section className="section"><div className="container"><div className="contact-grid"><div className="contact-details"><p className="eyebrow">Start here</p><h2>Good questions make better products.</h2><p>Tell me what you&apos;re working on, what you&apos;re trying to solve, or what kind of opportunity you have in mind.</p><a className="contact-email" href="mailto:myusufaiman05@gmail.com"><Mail size={15} /> myusufaiman05@gmail.com</a><div className="contact-socials">{socialLinks.map((social) => <a href={social.href} target="_blank" rel="noreferrer" key={social.label}>{social.label} ↗</a>)}</div></div><ContactForm /></div></div></section></main>;
+  const whatsapp = social("WhatsApp");
+  const channels = [
+    { label: "Email", value: EMAIL, href: `mailto:${EMAIL}` },
+    { label: "WhatsApp", value: `+${whatsapp.replace(/\D/g, "")}`, href: whatsapp },
+    { label: "LinkedIn", value: handle(social("LinkedIn")).replace(/^linkedin\.com\/in\//, "in/"), href: social("LinkedIn") },
+    { label: "Instagram", value: `@${handle(social("Instagram")).split("/").pop()}`, href: social("Instagram") },
+  ].filter((channel) => channel.href);
+
+  return <main className="storefront-home hub-page contact-info">
+    <section className="sf-hero"><div className="container sf-hero-inner">
+      <div>
+        <span className="eyebrow">Contact</span>
+        <h1>Let&apos;s <em>talk.</em></h1>
+        <p>Open to software development work, collaborations and conversations about technology and digital products.</p>
+      </div>
+      <ul className="sf-stats contact-stats" aria-label="Ways to reach me">
+        {channels.slice(0, 3).map((channel) => <li key={channel.label}>
+          <a href={channel.href} target={channel.href.startsWith("mailto:") ? undefined : "_blank"} rel="noreferrer"><strong>{channel.label}</strong><span>{channel.label === "Email" ? "Write to me" : channel.label === "WhatsApp" ? "Message me" : "Connect"}</span></a>
+        </li>)}
+      </ul>
+    </div></section>
+
+    <section className="about-section" id="message" aria-labelledby="message-title">
+      <div className="container about-section-inner">
+        <header className="about-section-head">
+          <span className="eyebrow">01 / Message</span>
+          <h2 id="message-title">Send a <em>message.</em></h2>
+          <p className="contact-lede">Tell me what you&apos;re working on, what you&apos;re trying to solve, or the opportunity you have in mind. It comes straight to my inbox.</p>
+        </header>
+        <div className="about-section-body"><ContactForm /></div>
+      </div>
+    </section>
+
+    <section className="about-section" id="channels" aria-labelledby="channels-title">
+      <div className="container about-section-inner">
+        <header className="about-section-head">
+          <span className="eyebrow">02 / Direct</span>
+          <h2 id="channels-title">Other ways to reach me.</h2>
+        </header>
+        <div className="about-section-body">
+          <dl className="about-facts contact-channels">
+            {channels.map((channel) => <div key={channel.label}><dt>{channel.label}</dt><dd>
+              <a href={channel.href} target={channel.href.startsWith("mailto:") ? undefined : "_blank"} rel="noreferrer">{channel.value}<ArrowUpRight size={14} aria-hidden="true" /></a>
+            </dd></div>)}
+            <div><dt>Based in</dt><dd>Cyberjaya, Selangor, Malaysia</dd></div>
+            <div><dt>Resources</dt><dd><a href={HUB_URL} target="_blank" rel="noreferrer">hub.yusufaiman.me<ArrowUpRight size={14} aria-hidden="true" /></a></dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section className="about-section" id="include" aria-labelledby="include-title">
+      <div className="container about-section-inner">
+        <header className="about-section-head">
+          <span className="eyebrow">03 / Good to include</span>
+          <h2 id="include-title">Help me help you <em>faster.</em></h2>
+        </header>
+        <div className="about-section-body">
+          <ol className="about-list">
+            <li><span className="about-list-index">01</span><h3>What you&apos;re building</h3><p>A website, an app, a business system, or something still taking shape.</p></li>
+            <li><span className="about-list-index">02</span><h3>The problem</h3><p>What isn&apos;t working today, and who it affects.</p></li>
+            <li><span className="about-list-index">03</span><h3>Timeline</h3><p>When you&apos;d like to start, and any dates that matter.</p></li>
+            <li><span className="about-list-index">04</span><h3>Links</h3><p>An existing site, a document or a reference you like.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>;
 }

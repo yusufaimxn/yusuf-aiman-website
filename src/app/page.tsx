@@ -1,17 +1,11 @@
 import Link from "next/link";
-import { ArrowUpRight, Code2, Instagram, Layers3, Linkedin, Mail, MessageCircle, Smartphone, Sparkles } from "lucide-react";
-import { SectionHeading } from "@/components/shared/SectionHeading";
-import { AnimatedCounter } from "@/components/motion/AnimatedCounter";
-import { Reveal } from "@/components/motion/Reveal";
-import { TextReveal } from "@/components/motion/TextReveal";
-import { TypewriterText } from "@/components/motion/TypewriterText";
-import { InteractiveWorkspace } from "@/components/hero/InteractiveWorkspace";
-import { CinematicPortrait } from "@/components/portraits/CinematicPortrait";
-import { FeaturedProjectsCarousel } from "@/components/home/FeaturedProjectsCarousel";
-import { TechnologyMarquee } from "@/components/home/TechnologyMarquee";
-import { ExperienceTimeline } from "@/components/home/ExperienceTimeline";
-import { MilestonesCarousel } from "@/components/home/MilestonesCarousel";
-import { projects, socialLinks } from "@/data/portfolio";
+import { Fragment, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { SectionNav } from "@/components/shared/SectionNav";
+import { ProjectCard } from "@/components/work/WorkCatalog";
+import { SkillIcon } from "@/components/skills/SkillIcon";
+import { HUB_URL, skillCategories } from "@/data/portfolio";
+import { getAboutSections, getAchievements, getExperiences, getProjects, getResume } from "@/lib/content";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
@@ -20,55 +14,121 @@ export const metadata = createPageMetadata({
   path: "/",
 });
 
-const expertise = [
-  { icon: Code2, title: "Full-Stack Development", description: "Turning complex requirements into clear, reliable web systems." },
-  { icon: Smartphone, title: "Mobile Applications", description: "Designing practical mobile experiences for people on the move." },
-  { icon: Layers3, title: "UI/UX & Product", description: "Bringing product thinking and interface craft into the same room." },
-  { icon: Sparkles, title: "Digital Solutions", description: "Building focused tools for businesses, teams, and growing ideas." },
-];
+// The home page is a summary of the rest of the site, not a page of its own claims:
+// the intro and facts come from About, the work, roles and achievements from Work, and the toolkit from the Resume.
+// Change them in the admin and the home page follows.
 
-const heroSocialLinks = [
-  ...socialLinks,
-  { label: "Email", href: "mailto:myusufaiman05@gmail.com" },
-];
+const SKILL_LABEL = new Map<string, string>(skillCategories.map((item) => [item.id, item.label]));
+const pad = (n: number) => String(n).padStart(2, "0");
+const firstParagraph = (body = "") => body.split(/\n\s*\n/).map((p) => p.trim()).find(Boolean) ?? "";
 
-function socialIcon(label: string) {
-  if (label === "LinkedIn") return Linkedin;
-  if (label === "Instagram") return Instagram;
-  if (label === "WhatsApp") return MessageCircle;
-  return Mail;
+function Accent({ text }: { text: string }) {
+  return <>{text.split(/(\*[^*]+\*)/).map((part, i) => (part.startsWith("*") && part.endsWith("*") && part.length > 2 ? <em key={i}>{part.slice(1, -1)}</em> : <Fragment key={i}>{part}</Fragment>))}</>;
 }
 
-export default function Home() {
-  return (
-    <main>
-      <section className="hero container">
-        <div className="hero-grid">
-          <div>
-            <Reveal distance={18}><p className="eyebrow">Hello, I&apos;m Yusuf Aiman</p></Reveal>
-            <div className="hero-role-line"><span>currently /</span><TypewriterText roles={["Full-Stack Developer", "Software Engineer", "Technology Entrepreneur", "Product Builder"]} /></div>
-            <TextReveal lines={[{ text: "I build digital" }, { text: "experiences" }, { text: "that work.", accent: true }]} />
-            <Reveal delay={0.48} distance={18}><p className="hero-copy">A full-stack developer and software engineer who enjoys turning complex ideas into thoughtful, functional digital products.</p></Reveal>
-            <Reveal delay={0.62} distance={14}><div className="hero-actions"><Link className="button button-primary" href="/projects">Explore projects <ArrowUpRight size={16} /></Link><Link className="button button-secondary" href="/resume">View resume <ArrowUpRight size={16} /></Link></div></Reveal>
-            <Reveal delay={0.76} distance={10}><div className="hero-links">{heroSocialLinks.map((social) => { const Icon = socialIcon(social.label); return <a href={social.href} target={social.label === "Email" ? undefined : "_blank"} rel={social.label === "Email" ? undefined : "noreferrer"} key={social.label}><Icon size={16} strokeWidth={1.8} aria-hidden="true" /><span>{social.label}</span><span aria-hidden="true">↗</span></a>; })}</div></Reveal>
-          </div>
-          <InteractiveWorkspace />
+function More({ href, children }: { href: string; children: ReactNode }) {
+  return <Link className="home-more" href={href}>{children}<ArrowUpRight size={14} aria-hidden="true" /></Link>;
+}
+
+function Section({ id, index, eyebrow, title, more, wide, children }: { id: string; index: number; eyebrow: string; title: string; more?: ReactNode; wide?: boolean; children: ReactNode }) {
+  return <section className={`about-section ${wide ? "home-wide" : ""}`} id={id} aria-labelledby={`${id}-title`}>
+    <div className="container about-section-inner">
+      <header className="about-section-head">
+        <span className="eyebrow">{pad(index)} / {eyebrow}</span>
+        <h2 id={`${id}-title`}><Accent text={title} /></h2>
+        {more}
+      </header>
+      <div className="about-section-body">{children}</div>
+    </div>
+  </section>;
+}
+
+export default async function Home() {
+  const [about, projects, experiences, achievements, resume] = await Promise.all([getAboutSections(), getProjects(), getExperiences(), getAchievements(), getResume()]);
+
+  const aboutHero = about.find((section) => section.kind === "hero");
+  const story = about.find((section) => section.kind === "text");
+  const glance = about.find((section) => section.kind === "facts");
+  const current = experiences.find((item) => item.isCurrent);
+
+  // Featured items first, topped up with the rest in admin order.
+  const pick = <T extends { featured?: boolean }>(list: T[], count: number) =>
+    [...list.filter((item) => item.featured), ...list.filter((item) => !item.featured)].slice(0, count);
+  const work = pick(projects, 4);
+  const roles = pick(experiences, 4);
+  const wins = pick(achievements, 6);
+
+  const sections = [
+    (story || glance) && { slug: "now", label: "Now" },
+    work.length > 0 && { slug: "work", label: "Selected work" },
+    roles.length > 0 && { slug: "experience", label: "Experience" },
+    wins.length > 0 && { slug: "achievements", label: "Achievements" },
+    resume.skillGroups.length > 0 && { slug: "toolkit", label: "Toolkit" },
+    { slug: "next", label: "Contact" },
+  ].filter(Boolean) as { slug: string; label: string }[];
+  const number = (slug: string) => sections.findIndex((section) => section.slug === slug) + 1;
+
+  const stats = [
+    { value: projects.length, label: "Projects", href: "/projects" },
+    { value: experiences.length, label: "Roles", href: "/experience" },
+    { value: achievements.length, label: "Achievements", href: "/achievements" },
+  ];
+
+  return <main className="storefront-home hub-page home-info">
+    <section className="sf-hero home-hero"><div className="container sf-hero-inner">
+      <div>
+        <span className="eyebrow">Hello, I&apos;m Yusuf Aiman</span>
+        <h1>I build digital products <em>that work.</em></h1>
+        <p>{aboutHero?.body || resume.summary}</p>
+        <div className="home-hero-actions">
+          <Link className="button button-primary" href="/projects">See my work <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          <Link className="button button-secondary" href="/resume">Resume <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          <Link className="button button-secondary" href="/contact">Get in touch</Link>
         </div>
-      </section>
+        {current && <p className="home-now"><span className="home-now-dot" aria-hidden="true" />Currently {current.title} at {current.organisation}</p>}
+      </div>
+      <ul className="sf-stats contact-stats" aria-label="The work in numbers">
+        {stats.map((stat) => <li key={stat.label}><Link href={stat.href}><strong>{pad(stat.value)}</strong><span>{stat.label}</span></Link></li>)}
+      </ul>
+    </div></section>
 
-      <TechnologyMarquee />
+    <SectionNav sections={sections} />
 
-      <section className="section section-border"><div className="container"><Reveal><div className="intro-grid"><div><p className="eyebrow">01 / The person behind the work</p><CinematicPortrait className="intro-portrait" imageSrc="/assets/yusuf professional 1 no bg (new).png" alt="Yusuf Aiman in a professional suit" variant="cinematic" size="md" showMetadata metadata={{ role: "Full-Stack Developer", location: "Cyberjaya" }} /></div><div className="intro-copy"><p><strong>More than just writing code.</strong> From Islamic education and science to medical science, information technology, and entrepreneurship, my path has always been about learning how different systems fit together.</p><div className="mini-stats"><div className="mini-stat"><strong><AnimatedCounter value={12} suffix="+" /></strong><span>ventures explored</span></div><div className="mini-stat"><strong><AnimatedCounter value={30} /></strong><span>juz memorised</span></div><div className="mini-stat"><strong><AnimatedCounter value={projects.length} /></strong><span>projects documented</span></div></div><Link className="text-link" href="/about">Read my story <ArrowUpRight size={15} /></Link></div></div></Reveal></div></section>
+    {(story || glance) && <Section id="now" index={number("now")} eyebrow="Now" title={glance?.title || story?.title || "The short version."} more={<More href="/about">Read my story</More>}>
+      {story && <div className="about-prose"><p>{firstParagraph(story.body)}</p></div>}
+      {glance && glance.items.length > 0 && <dl className="about-facts">{glance.items.map((item, i) => <div key={i}><dt>{item.title}</dt><dd>{item.text}</dd></div>)}</dl>}
+    </Section>}
 
-      <section className="section home-services-section"><div className="container"><SectionHeading eyebrow="02 / What I do" title="Build with clarity. Ship with intent." description="The best work sits at the intersection of engineering discipline, product thinking, and a genuine respect for the people using what we make." /><div className="expertise-grid">{expertise.map((item, index) => { const Icon = item.icon; return <Reveal key={item.title} delay={index * 0.07} distance={20}><article className="expertise-card"><div className="expertise-card-top"><span className="expertise-icon"><Icon size={18} strokeWidth={1.7} /></span><span className="expertise-number">0{index + 1}</span></div><h3>{item.title}</h3><p>{item.description}</p></article></Reveal>; })}</div></div></section>
+    {work.length > 0 && <Section id="work" index={number("work")} eyebrow="Selected work" title="Things I've *built.*" wide more={<More href="/projects">All {projects.length} projects</More>}>
+      <div className="sf-grid home-work-grid">{work.map((project, i) => <ProjectCard key={project.slug} project={project} index={i} />)}</div>
+    </Section>}
 
-      <section className="section section-border"><div className="container"><SectionHeading eyebrow="03 / Selected work" title="A growing body of useful things." description="A selection of projects across web applications, mobile products, business systems, and the experiments in between." /><Reveal distance={24}><FeaturedProjectsCarousel /></Reveal><Reveal className="center-link" delay={0.25} distance={14}><Link className="button button-secondary" href="/projects">View all projects <ArrowUpRight size={16} /></Link></Reveal></div></section>
+    {roles.length > 0 && <Section id="experience" index={number("experience")} eyebrow="Experience" title="Learning by *doing.*" more={<More href="/experience">Full timeline</More>}>
+      <ol className="about-timeline">{roles.map((role) => <li key={role.slug}>
+        <span className="about-timeline-period">{role.period || (role.isCurrent ? "Present" : "")}</span>
+        <div><h3>{role.title}</h3>{role.organisation && <p className="about-timeline-sub">{role.organisation}</p>}{role.description && <p>{role.description}</p>}</div>
+      </li>)}</ol>
+    </Section>}
 
-      <section className="section section-border home-experience-section"><div className="container"><SectionHeading eyebrow="04 / Experience" title="Learning by doing." description="Experience across software, digital marketing, entrepreneurship, and leadership has shaped how I approach problems today." /><ExperienceTimeline /><Link className="text-link home-experience-link" href="/experience">Explore the full timeline <ArrowUpRight size={15} /></Link></div></section>
+    {wins.length > 0 && <Section id="achievements" index={number("achievements")} eyebrow="Achievements" title="Milestones along the *way.*" more={<More href="/achievements">All achievements</More>}>
+      <ol className="about-list home-wins">{wins.map((item, i) => <li key={item.slug}>
+        <span className="about-list-index">{pad(i + 1)}</span>
+        <h3>{item.linkUrl ? <a href={item.linkUrl} target="_blank" rel="noreferrer">{item.title}</a> : item.title}</h3>
+        <p>{[item.organisation, item.year || item.category].filter(Boolean).join(" · ")}</p>
+      </li>)}</ol>
+    </Section>}
 
-      <section className="section section-tight home-milestones-section"><div className="container"><SectionHeading eyebrow="05 / Milestones" title="The milestones behind the momentum." description="A collection of achievements that reflect my academic journey, leadership experience, entrepreneurial growth, and personal development." align="right" /><MilestonesCarousel /></div></section>
+    {resume.skillGroups.length > 0 && <Section id="toolkit" index={number("toolkit")} eyebrow="Toolkit" title="What I work *with.*" more={<More href="/skills">All skills</More>}>
+      <dl className="about-facts home-toolkit">{resume.skillGroups.map((group) => <div key={group.category}><dt>{SKILL_LABEL.get(group.category) ?? group.category}</dt><dd><ul className="skill-pills">{group.skills.map((item) => <li key={item.slug}><SkillIcon skill={item} />{item.name}</li>)}</ul></dd></div>)}</dl>
+    </Section>}
 
-      <section className="cta-section"><Reveal className="container" distance={24}><p className="eyebrow">06 / Your next chapter</p><h2>Let&apos;s build something meaningful.</h2><p>I&apos;m open to software development opportunities, professional collaborations, and conversations about technology and digital products.</p><Link className="button button-primary" href="/contact">Get in touch <ArrowUpRight size={16} /></Link></Reveal></section>
-    </main>
-  );
+    <Section id="next" index={number("next")} eyebrow="Contact" title="Let's build something *meaningful.*">
+      <div className="about-prose"><p>Open to software development work, collaborations and conversations about technology and digital products. Tell me what you&apos;re working on.</p></div>
+      <div className="about-actions">
+        <Link className="button button-primary" href="/contact">Get in touch <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        <Link className="button button-secondary" href="/about">About me</Link>
+        <a className="button button-secondary" href={HUB_URL} target="_blank" rel="noreferrer">Visit the Hub <ArrowUpRight size={15} aria-hidden="true" /></a>
+      </div>
+    </Section>
+  </main>;
 }

@@ -2,122 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Blocks,
-  BadgeDollarSign,
-  BellRing,
-  BookOpen,
-  Boxes,
-  Building2,
-  Calculator,
-  CalendarClock,
-  CalendarDays,
-  CalendarRange,
-  CalendarSync,
-  ChartNoAxesCombined,
-  CircleUserRound,
-  ClipboardCheck,
-  ClipboardList,
-  CloudCog,
-  Compass,
-  ContactRound,
-  Cpu,
-  DatabaseZap,
-  Files,
-  FileText,
-  Fingerprint,
-  FolderKanban,
-  Globe2,
-  GraduationCap,
-  LayoutDashboard,
-  LayoutPanelTop,
-  Library,
-  LibraryBig,
-  Layers3,
-  ListChecks,
-  ListOrdered,
-  LogIn,
-  Network,
-  NotebookTabs,
-  Package,
-  PanelsTopLeft,
-  QrCode,
-  Route,
-  ScanSearch,
-  ShieldCheck,
-  ShieldQuestion,
-  ShoppingBag,
-  Smartphone,
-  Sparkles,
-  Table2,
-  UsersRound,
-  WalletCards,
-  Workflow,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { MonoCard } from "@/components/shared/MonoCard";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Reveal } from "@/components/motion/Reveal";
 import type { Project } from "@/data/portfolio";
 import type { ArchitectureNode, ProjectCaseStudy } from "@/data/project-case-studies";
-
-const iconMap: Record<string, LucideIcon> = {
-  "arrow-left-right": ArrowLeft,
-  "badge-dollar-sign": BadgeDollarSign,
-  bell: BellRing,
-  "bell-ring": BellRing,
-  blocks: Blocks,
-  book: BookOpen,
-  "book-open": BookOpen,
-  boxes: Boxes,
-  "building-2": Building2,
-  calculator: Calculator,
-  "calendar-clock": CalendarClock,
-  "calendar-days": CalendarDays,
-  "calendar-range": CalendarRange,
-  "calendar-sync": CalendarSync,
-  "chart-no-axes-combined": ChartNoAxesCombined,
-  "circle-user-round": CircleUserRound,
-  "clipboard-check": ClipboardCheck,
-  "clipboard-list": ClipboardList,
-  "cloud-cog": CloudCog,
-  compass: Compass,
-  "contact-round": ContactRound,
-  cpu: Cpu,
-  "database-zap": DatabaseZap,
-  files: Files,
-  "file-text": FileText,
-  fingerprint: Fingerprint,
-  "folder-kanban": FolderKanban,
-  "globe-2": Globe2,
-  "graduation-cap": GraduationCap,
-  "layout-dashboard": LayoutDashboard,
-  "layout-panel-top": LayoutPanelTop,
-  library: Library,
-  "library-big": LibraryBig,
-  "layers-3": Layers3,
-  "list-checks": ListChecks,
-  "list-ordered": ListOrdered,
-  "log-in": LogIn,
-  network: Network,
-  "notebook-tabs": NotebookTabs,
-  package: Package,
-  "panels-top-left": PanelsTopLeft,
-  "qr-code": QrCode,
-  route: Route,
-  "scan-search": ScanSearch,
-  "shield-check": ShieldCheck,
-  "shield-question": ShieldQuestion,
-  "shopping-bag": ShoppingBag,
-  smartphone: Smartphone,
-  sparkles: Sparkles,
-  "table-2": Table2,
-  "users-round": UsersRound,
-  "wallet-cards": WalletCards,
-  workflow: Workflow,
-};
 
 type CaseStudySection = {
   id: string;
@@ -132,11 +22,6 @@ type ProjectCaseStudyProps = {
   previousProject: Project;
   nextProject: Project;
 };
-
-function Icon({ name, size = 18 }: { name: string; size?: number }) {
-  const Component = iconMap[name] ?? Cpu;
-  return <Component aria-hidden="true" size={size} strokeWidth={1.7} />;
-}
 
 function statusLabel(status: Project["status"]) {
   return status === "Completed" ? "Completed development" : status;
@@ -189,7 +74,7 @@ function ArchitectureDiagram({ nodes }: { nodes: ArchitectureNode[] }) {
       {nodes.map((node, index) => (
         <div className="architecture-step" key={node.name}>
           <div className="architecture-node">
-            <span className="case-study-icon"><Icon name={node.icon} size={19} /></span>
+            <span className="architecture-index">{String(index + 1).padStart(2, "0")}</span>
             <div>
               <strong>{node.name}</strong>
               <p>{node.description}</p>
@@ -272,15 +157,15 @@ export function ProjectCaseStudy({ project, caseStudy, projectNumber, relatedPro
               </section>
             </Reveal>
 
-            {caseStudy.problems?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="problem"><SectionIntro eyebrow="02 / Problem" title="The product need behind the work." description="The documented problem space is kept close to the available project context." /><div className="case-study-card-grid">{caseStudy.problems.map((problem) => <article className="case-study-info-card" key={problem.title}><span className="case-study-icon"><Icon name={problem.icon} /></span><h3>{problem.title}</h3><p>{problem.description}</p></article>)}</div></section></Reveal> : null}
+            {caseStudy.problems?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="problem"><SectionIntro eyebrow="02 / Problem" title="The product need behind the work." description="The documented problem space is kept close to the available project context." /><div className="case-study-card-grid">{caseStudy.problems.map((problem, index) => <MonoCard key={problem.title} index={index} label="Problem" title={problem.title} text={problem.description} />)}</div></section></Reveal> : null}
 
             {caseStudy.objectives?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="objectives"><SectionIntro eyebrow="03 / Objectives" title="What the project set out to achieve." /><ol className="case-study-objectives">{caseStudy.objectives.map((objective, index) => <li key={objective}><span>{String(index + 1).padStart(2, "0")}</span><p>{objective}</p></li>)}</ol></section></Reveal> : null}
 
             {caseStudy.solution?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="solution"><SectionIntro eyebrow="04 / Solution" title="A product direction shaped around the real workflow." /><Paragraphs items={caseStudy.solution} /></section></Reveal> : null}
 
-            {caseStudy.features?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="features"><SectionIntro eyebrow="05 / Features and modules" title="The parts that make up the experience." /><div className="case-study-feature-grid">{caseStudy.features.map((feature) => <article className="case-study-feature-card" key={feature.name}><div className="case-study-feature-top"><span className="case-study-icon"><Icon name={feature.icon} /></span>{feature.scopeStatus ? <span className={`scope-badge scope-${feature.scopeStatus === "Documented scope" ? "documented" : feature.scopeStatus === "Planned" ? "planned" : "verify"}`}>{feature.scopeStatus}</span> : null}</div><h3>{feature.name}</h3><p>{feature.description}</p>{feature.technicalNote ? <small>{feature.technicalNote}</small> : null}</article>)}</div><p className="case-study-note">Scope labels describe the available project documentation; they are not claims that every feature is publicly deployed or production-ready.</p></section></Reveal> : null}
+            {caseStudy.features?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="features"><SectionIntro eyebrow="05 / Features and modules" title="The parts that make up the experience." /><div className="case-study-feature-grid">{caseStudy.features.map((feature, featureIndex) => <MonoCard key={feature.name} index={featureIndex} label={feature.scopeStatus ?? "Feature"} title={feature.name} text={feature.description}>{feature.technicalNote ? <p className="mono-card-note">{feature.technicalNote}</p> : null}</MonoCard>)}</div><p className="case-study-note">Scope labels describe the available project documentation; they are not claims that every feature is publicly deployed or production-ready.</p></section></Reveal> : null}
 
-            {caseStudy.technologies?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="technology"><SectionIntro eyebrow="06 / Technology stack" title="Tools chosen for the documented product direction." /><div className="case-study-technology-groups">{Array.from(new Set(caseStudy.technologies.map((technology) => technology.category))).map((category) => <div className="case-study-technology-group" key={category}><h3>{category}</h3><div>{caseStudy.technologies?.filter((technology) => technology.category === category).map((technology) => <article className="case-study-technology-card" key={technology.name}><div className="case-study-technology-name"><span className="technology-monogram" aria-hidden="true">{technology.name.slice(0, 2).toUpperCase()}</span><strong>{technology.name}</strong></div><p>{technology.description}</p></article>)}</div></div>)}</div></section></Reveal> : null}
+            {caseStudy.technologies?.length ? <Reveal delay={0.04}><section className="case-study-detail-section" id="technology"><SectionIntro eyebrow="06 / Technology stack" title="Tools chosen for the documented product direction." /><div className="case-study-technology-groups">{Array.from(new Set(caseStudy.technologies.map((technology) => technology.category))).map((category) => <div className="case-study-technology-group" key={category}><h3>{category}</h3><div>{caseStudy.technologies?.filter((technology) => technology.category === category).map((technology, technologyIndex) => <MonoCard key={technology.name} index={technologyIndex} label="Technology" title={technology.name} text={technology.description} />)}</div></div>)}</div></section></Reveal> : null}
 
             {caseStudy.architecture ? <Reveal delay={0.04}><section className="case-study-detail-section" id="architecture"><SectionIntro eyebrow="07 / System architecture" title="How the documented system pieces relate." description={caseStudy.architecture.summary} /><ArchitectureDiagram nodes={caseStudy.architecture.nodes} />{caseStudy.architecture.note ? <p className="case-study-note">{caseStudy.architecture.note}</p> : null}</section></Reveal> : null}
 
@@ -300,7 +185,7 @@ export function ProjectCaseStudy({ project, caseStudy, projectNumber, relatedPro
         </div>
       </section>
 
-      {relatedProjects.length ? <section className="section case-study-related-section"><div className="container"><SectionIntro eyebrow="14 / Related projects" title="More work in the same orbit." /><div className="case-study-related-grid">{relatedProjects.map((related, index) => <Link className="case-study-related-card" href={`/projects/${related.slug}`} key={related.slug}><div className="project-meta"><span>{related.category}</span><span className={related.status === "Completed" ? "status-complete" : "status-progress"}>{statusLabel(related.status)}</span></div><span className="related-card-index">0{index + 1}</span><h3>{related.name}</h3><p>{related.description}</p><span className="text-link">Open case study <ArrowUpRight aria-hidden="true" size={15} /></span></Link>)}</div></div></section> : null}
+      {relatedProjects.length ? <section className="section case-study-related-section"><div className="container"><SectionIntro eyebrow="14 / Related projects" title="More work in the same orbit." /><div className="case-study-related-grid">{relatedProjects.map((related, index) => <Link className="mono-card-link" href={`/projects/${related.slug}`} key={related.slug}><MonoCard index={index} label={related.category} title={related.name} text={related.description} footer={<><span>{statusLabel(related.status)}</span><span>Open case study ↗</span></>} /></Link>)}</div></div></section> : null}
 
       <section className="case-study-next-section"><div className="container"><div className="case-study-next-grid"><Link className="case-study-next-card" href={`/projects/${previousProject.slug}`}><span><ArrowLeft aria-hidden="true" size={15} /> Previous project</span><strong>{previousProject.name}</strong><small>{previousProject.category}</small></Link><Link className="case-study-next-card next" href={`/projects/${nextProject.slug}`}><span>Next project <ArrowRight aria-hidden="true" size={15} /></span><strong>{nextProject.name}</strong><small>{nextProject.category}</small></Link></div></div></section>
     </main>
