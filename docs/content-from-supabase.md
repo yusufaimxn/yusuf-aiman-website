@@ -57,3 +57,19 @@ The page is a standard resume (header, summary, experience, projects, education,
 - **`sitemap.ts`**: `lastModified`, `changeFrequency`, priority, and cover images for projects.
 - **`robots.ts`**: blocks only `/api/` (Google needs `/_next/` to render). Preview deployments are blocked entirely.
 - **One h1 per page**: the resume document's name is an `h2.resume-name`.
+
+## Analytics
+
+`components/analytics/Tracker.tsx` (in the root layout) records events for the admin dashboard.
+- **What it records:**
+  - page views (on every route change);
+  - clicks on links marked `data-track` (the resume download);
+  - outbound links;
+  - contact form sends, by enquiry type only (from `ContactForm`).
+- **How it is sent:** with `sendBeacon` to `/api/track`. That route checks the event, drops bots, and inserts into Supabase `site_events` (site `portfolio`) with the server-side publishable key.
+- **What is stored:** no IP, user agent or personal data. Each event carries:
+  - a random per-tab session id;
+  - the referring domain (on the first page of a visit only);
+  - the device class.
+- **What is skipped:** only *.yusufaiman.me records.
+- **Excluding your own visits:** `?notrack=1` turns tracking off in that browser.

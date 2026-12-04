@@ -4,6 +4,7 @@ import { AlertCircle, ArrowUpRight, Check, Loader2, Send } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { FormEvent, useState } from "react";
 import { contactSchema, enquiryTypes } from "@/lib/contact";
+import { trackEvent } from "@/components/analytics/Tracker";
 
 type FormStatus = "idle" | "sending" | "success" | "error";
 type FieldName = "name" | "email" | "subject" | "message";
@@ -43,6 +44,8 @@ export function ContactForm() {
       if (!response.ok || !result.success) throw new Error(result.message || "Your message could not be sent right now.");
       form.reset();
       setStatus("success");
+      // Only the enquiry type is recorded, never the name, email or message.
+      trackEvent({ event: "contact_submit", itemType: "page", title: parsed.data.subject });
     } catch (submissionError) {
       setErrorMessage(submissionError instanceof Error ? submissionError.message : "Your message could not be sent right now.");
       setStatus("error");

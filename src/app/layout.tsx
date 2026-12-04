@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { ScrollProgress } from "@/components/motion/ScrollProgress";
 import { StructuredData } from "@/components/seo/StructuredData";
+import { Tracker } from "@/components/analytics/Tracker";
 import { personSchema, siteName, siteUrl, websiteSchema } from "@/lib/seo";
 import { getProjects, getPublicSkills } from "@/lib/content";
 import "./globals.css";
@@ -45,5 +46,5 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     projects: projects.map(({ slug, name, category, coverImage }) => ({ slug, name, category, coverImage })),
     skills: skills.map(({ name, primaryCategory }) => ({ name, primaryCategory })),
   };
-  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head><body><StructuredData data={[{ ...personSchema, "@id": `${siteUrl}/#person` }, { ...websiteSchema, "@id": `${siteUrl}/#website` }]} /><div className="site-shell"><ScrollProgress /><SiteHeader searchIndex={searchIndex} /><PageTransition>{children}</PageTransition><SiteFooter /></div></body></html>;
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head><body><StructuredData data={[{ ...personSchema, "@id": `${siteUrl}/#person` }, { ...websiteSchema, "@id": `${siteUrl}/#website` }]} /><div className="site-shell"><ScrollProgress /><SiteHeader searchIndex={searchIndex} /><PageTransition>{children}</PageTransition><SiteFooter /></div><Tracker /></body></html>;
 }
