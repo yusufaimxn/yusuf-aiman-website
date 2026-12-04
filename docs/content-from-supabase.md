@@ -8,6 +8,7 @@ Projects, experience, skills, achievements, the About page and the resume are ma
 - Responses are cached and revalidated every **60 seconds** (`CONTENT_REVALIDATE`), so an admin edit is visible within about a minute, with no deploy.
 - **Fallback**: if the env vars are missing, the request fails, or a table returns no rows, the in-code data is used: `src/data/portfolio.ts`, `src/data/experiences.ts` for experience `src/data/about.ts` for the About page and `src/data/resume.ts` for the resume.
 - **Skill logos**: `skills.logo_url` (uploaded in the admin) replaces the built-in icon. Without one, `lib/skill-icons.tsx` gives the brand mark in its brand colour (black/white marks use the text colour), and capabilities a fixed colour from a small palette.
+- **Resume PDF**: `/resume/pdf` (`app/resume/pdf/route.tsx`, `@react-pdf/renderer`) builds an A4 PDF from the featured resume and sends it as a download; the Download button links to it, or to the PDF uploaded in the Resume builder when there is one.
 - Pages fetch on the server and pass plain data to client components as props:
   - the home page (About intro and facts, featured projects, roles, achievements, resume toolkit);
   - the **Work catalogue** (`components/work/WorkCatalog.tsx`, loaded by `WorkPage.tsx`);

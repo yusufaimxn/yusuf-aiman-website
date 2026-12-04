@@ -51,7 +51,7 @@ export function SiteHeader({ searchIndex }: { searchIndex: SearchIndex }) {
   }, []);
 
   // Small screens, as on the hub: the header hides while scrolling down and returns on the way up.
-  // It stays while the search is open or something in it has focus.
+  // It stays while the search is open or being typed in.
   useEffect(() => {
     const root = document.documentElement;
     const narrow = window.matchMedia("(max-width: 900px)");
@@ -61,7 +61,9 @@ export function SiteHeader({ searchIndex }: { searchIndex: SearchIndex }) {
       frame = 0;
       const y = Math.max(0, window.scrollY);
       const delta = y - lastY;
-      const busy = searchOpen || Boolean(headerRef.current?.contains(document.activeElement));
+      // Only typing in the search keeps it: a tab link keeps focus after a tap, and that must not pin the header.
+      const typing = document.activeElement instanceof HTMLInputElement && Boolean(headerRef.current?.contains(document.activeElement));
+      const busy = searchOpen || typing;
       if (!narrow.matches || y < 60 || busy || delta < -6) delete root.dataset.header;
       else if (delta > 6 && y > 140) root.dataset.header = "hidden";
       if (Math.abs(delta) > 6 || y < 60) lastY = y;
