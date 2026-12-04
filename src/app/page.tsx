@@ -10,7 +10,7 @@ import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
   title: "Yusuf Aiman | Full-Stack Developer & Software Engineer",
-  description: "Explore Yusuf Aiman's software development portfolio, featuring web applications, mobile projects, business systems, technical skills, and professional experience.",
+  description: "Yusuf Aiman is a full-stack developer and software engineer in Cyberjaya, Malaysia. Explore his web apps, mobile projects, business systems and experience.",
   path: "/",
 });
 

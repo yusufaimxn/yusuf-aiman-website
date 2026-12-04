@@ -17,7 +17,6 @@ export type Project = {
   technologies: string[];
   summary: string;
   coverImage?: string;
-  detailsAvailable?: boolean;
   liveUrl?: string;
 };
 
@@ -214,7 +213,6 @@ export const projects: Project[] = [
     technologies: ["Next.js", "TypeScript", "React", "Tailwind CSS"],
     summary: "The portfolio itself is designed as a living product: structured content, useful interactions, and a clear path from first impression to contact.",
     coverImage: "/assets/yusuf aiman website banner.png",
-    detailsAvailable: true,
   },
   {
     slug: "omni-tools-mobile-application",

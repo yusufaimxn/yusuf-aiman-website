@@ -4,12 +4,16 @@ import { ArrowUpRight } from "lucide-react";
 import { SectionNav } from "@/components/shared/SectionNav";
 import type { AboutSection } from "@/data/about";
 import { getAboutSections } from "@/lib/content";
-import { createPageMetadata } from "@/lib/seo";
+import { StructuredData } from "@/components/seo/StructuredData";
+import { createBreadcrumbSchema, createPageMetadata, createProfilePageSchema } from "@/lib/seo";
+
+const DESCRIPTION = "Learn about Yusuf Aiman's journey through technology, entrepreneurship, education, leadership, and software development.";
 
 export const metadata = createPageMetadata({
   title: "About Yusuf Aiman | Developer, Founder & Entrepreneur",
-  description: "Learn about Yusuf Aiman's journey through technology, entrepreneurship, education, leadership, and software development.",
+  description: DESCRIPTION,
   path: "/about",
+  type: "profile",
 });
 
 // Every word of this page comes from the admin (About sections). In titles, *words* become the italic accent.
@@ -49,7 +53,9 @@ export default async function AboutPage() {
     <Link className="button button-secondary" href="/contact">Get in touch <ArrowUpRight size={15} /></Link>
   </div>;
 
-  return <main className="storefront-home hub-page about-info">
+  return <>
+  <StructuredData data={[createProfilePageSchema("/about", DESCRIPTION), createBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "About", path: "/about" }])]} />
+  <main className="storefront-home hub-page about-info">
     <section className="sf-hero"><div className="container sf-hero-inner">
       <div>
         <span className="eyebrow">{hero?.eyebrow || "About"}</span>
@@ -73,5 +79,6 @@ export default async function AboutPage() {
         </div>
       </div>
     </section>)}
-  </main>;
+  </main>
+  </>;
 }

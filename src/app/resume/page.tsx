@@ -77,7 +77,7 @@ export default async function ResumePage() {
     <div className="container resume-wrap">
       <article className="resume-doc" aria-label={`Resume of ${resume.fullName}`}>
         <header className="resume-head">
-          <h1>{resume.fullName}</h1>
+          <h2 className="resume-name">{resume.fullName}</h2>
           {resume.headline && <p className="resume-headline">{resume.headline}</p>}
           {contact.length > 0 && <ul className="resume-contact">{contact.map((item) => <li key={item.label}>{item.href ? <a href={item.href}>{item.label}</a> : item.label}</li>)}</ul>}
         </header>

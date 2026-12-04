@@ -15,6 +15,7 @@ export const metadata: Metadata = {
     template: "%s | Yusuf Aiman",
   },
   applicationName: "Yusuf Aiman Portfolio",
+  category: "technology",
   authors: [{ name: "Yusuf Aiman", url: siteUrl }],
   creator: siteName,
   publisher: siteName,
@@ -28,10 +29,9 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName,
     type: "website",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Yusuf Aiman — Full-Stack Developer and Software Engineer" }],
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Yusuf Aiman — Full-Stack Developer and Software Engineer" }],
   },
-  twitter: { card: "summary_large_image", title: "Yusuf Aiman | Full-Stack Developer & Software Engineer", description: "Explore Yusuf Aiman's software development portfolio, featuring web applications, mobile projects, business systems, technical skills, and professional experience.", images: ["/opengraph-image"] },
-  icons: { icon: [{ url: "/icon.png", type: "image/png" }, { url: "/favicon.ico", type: "image/x-icon" }], apple: [{ url: "/apple-icon.png", type: "image/png" }] },
+  twitter: { card: "summary_large_image", title: "Yusuf Aiman | Full-Stack Developer & Software Engineer", description: "Explore Yusuf Aiman's software development portfolio, featuring web applications, mobile projects, business systems, technical skills, and professional experience.", images: ["/og-image.png"] },
   manifest: "/manifest.webmanifest",
 };
 

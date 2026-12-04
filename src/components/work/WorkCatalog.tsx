@@ -83,14 +83,14 @@ function ActionLink({ href, external, children }: { href: string; external?: boo
 }
 
 export function ProjectCard({ project, index }: { project: Project; index: number }) {
-  const caseStudy = project.detailsAvailable !== false ? `/projects/${project.slug}` : undefined;
-  const href = caseStudy ?? project.liveUrl;
+  // Every project has its own page.
+  const href = `/projects/${project.slug}`;
   const done = project.status === "Completed";
-  return <CardShell index={index} className="svc-card work-card" href={href} external={!caseStudy}
+  return <CardShell index={index} className="svc-card work-card" href={href}
     media={<CoverMedia cover={project.coverImage} code={initials(project.name)}><Badges category={project.category} flag={project.featured && "Featured"} /></CoverMedia>}
     title={project.name} text={project.description} tags={project.technologies}
     status={<span className={`sf-price ${done ? "is-free" : "is-soon"}`}>{project.status}</span>}
-    action={href && <ActionLink href={href} external={!caseStudy}>{caseStudy ? "Case study" : "Visit"}</ActionLink>} />;
+    action={<ActionLink href={href}>View project</ActionLink>} />;
 }
 
 function ExperienceCard({ experience, index }: { experience: Experience; index: number }) {

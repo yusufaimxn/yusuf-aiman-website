@@ -9,6 +9,7 @@ Projects, experience, skills, achievements, the About page and the resume are ma
 - **Fallback**: if the env vars are missing, the request fails, or a table returns no rows, the in-code data is used: `src/data/portfolio.ts`, `src/data/experiences.ts` for experience `src/data/about.ts` for the About page and `src/data/resume.ts` for the resume.
 - **Skill logos**: `skills.logo_url` (uploaded in the admin) replaces the built-in icon. Without one, `lib/skill-icons.tsx` gives the brand mark in its brand colour (black/white marks use the text colour), and capabilities a fixed colour from a small palette.
 - **Resume PDF**: `/resume/pdf` (`app/resume/pdf/route.tsx`, `@react-pdf/renderer`) builds an A4 PDF from the featured resume and sends it as a download; the Download button links to it, or to the PDF uploaded in the Resume builder when there is one.
+- **Project pages**: every project has `/projects/<slug>` (`app/projects/[slug]/page.tsx`). The card fields come from the project row; the page sections (overview, challenge, goals, solution, features, stack, architecture, role, process, insights, outcome, gallery, links) come from `projects.details`, loaded per page by `getProjectDetails()`. Empty sections are left out. In-code fallback: `src/data/project-details.ts`. The admin requires role, year, overview, solution, 2+ features and 1+ outcome before a project can be published.
 - Pages fetch on the server and pass plain data to client components as props:
   - the home page (About intro and facts, featured projects, roles, achievements, resume toolkit);
   - the **Work catalogue** (`components/work/WorkCatalog.tsx`, loaded by `WorkPage.tsx`);
@@ -40,3 +41,19 @@ Set both in `.env.local` and in Vercel → Settings → Environment Variables. N
 `/resume` shows the featured published row of `resumes` (or the first published one), built in the admin's Resume builder. `getResume()` looks up the picked experience, projects, achievements and skills by slug in their own tables, so a renamed project or updated period shows on the resume too; picks that are missing or unpublished are skipped. Experience and projects use the resume's own bullet points, or their short description when there are none. Skills are grouped by their category.
 
 The page is a standard resume (header, summary, experience, projects, education, skills, achievements, additional). **Download PDF** opens the uploaded PDF when the resume has one; otherwise it prints the page, and the print styles in `globals.css` turn it into a plain black-on-white A4 document.
+
+## SEO
+
+- **Primary domain**: `siteUrl` in `src/lib/seo.ts` is `https://www.yusufaiman.me`; the apex redirects there. Canonicals, the sitemap, robots and schema all use it.
+- **Metadata per page**: every page builds its metadata with `createPageMetadata`. Project pages also pass:
+  - the cover as the share image;
+  - the technologies as keywords;
+  - a description topped up from the overview when the card text is short.
+- **Share image**: `public/og-image.png` (face logo, 1200×630) replaced the old "YA" `opengraph-image.tsx`. Favicons come from `src/app/icon.png`, `apple-icon.png` and `favicon.ico`.
+- **Structured data**:
+  - Person and WebSite on every page;
+  - ProfilePage on `/about`;
+  - CreativeWork (with image and `dateCreated`) plus BreadcrumbList on project pages.
+- **`sitemap.ts`**: `lastModified`, `changeFrequency`, priority, and cover images for projects.
+- **`robots.ts`**: blocks only `/api/` (Google needs `/_next/` to render). Preview deployments are blocked entirely.
+- **One h1 per page**: the resume document's name is an `h2.resume-name`.

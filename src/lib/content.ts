@@ -11,6 +11,7 @@ import {
 } from "@/data/portfolio";
 import { experiences as fallbackExperiences, type Experience } from "@/data/experiences";
 import { aboutSections as fallbackAbout, type AboutKind, type AboutSection } from "@/data/about";
+import { projectDetails as fallbackDetails, type ProjectDetails } from "@/data/project-details";
 import { fallbackResume, type ResumeData, type ResumeEntry, type ResumeInfo } from "@/data/resume";
 
 /*
@@ -36,7 +37,6 @@ type ProjectRow = {
   technologies: string[] | null;
   cover_url: string | null;
   live_url: string | null;
-  details_available: boolean;
   featured: boolean;
 };
 
@@ -54,9 +54,9 @@ type SkillRow = {
   featured: boolean;
 };
 
-async function selectPublished<Row>(table: string, columns: string): Promise<Row[] | null> {
+async function selectPublished<Row>(table: string, columns: string, filter = ""): Promise<Row[] | null> {
   if (!SUPABASE_URL || !SUPABASE_KEY) return null;
-  const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns}&status=eq.published&order=sort_order.asc,created_at.asc`;
+  const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns}&status=eq.published${filter}&order=sort_order.asc,created_at.asc`;
   try {
     const response = await fetch(url, {
       headers: { apikey: SUPABASE_KEY },
@@ -85,7 +85,6 @@ const projectFromRow = (row: ProjectRow): Project => ({
   featured: row.featured,
   coverImage: row.cover_url || undefined,
   liveUrl: row.live_url || undefined,
-  detailsAvailable: row.details_available,
 });
 
 const VERIFICATION: SkillVerificationStatus[] = ["confirmed", "project_based", "needs_verification"];
@@ -110,9 +109,18 @@ const skillFromRow = (row: SkillRow): Skill => ({
 export const getProjects = cache(async (): Promise<Project[]> => {
   const rows = await selectPublished<ProjectRow>(
     "projects",
-    "slug,name,category,stage,description,summary,technologies,cover_url,live_url,details_available,featured",
+    "slug,name,category,stage,description,summary,technologies,cover_url,live_url,featured",
   );
   return rows ? rows.map(projectFromRow) : fallbackProjects;
+});
+
+const hasDetails = (value: unknown): value is ProjectDetails => Boolean(value) && typeof value === "object" && Object.keys(value as object).length > 0;
+
+/** One project's page details (projects.details), or the in-code fallback while they are empty. */
+export const getProjectDetails = cache(async (slug: string): Promise<ProjectDetails> => {
+  const rows = /^[a-z0-9-]+$/.test(slug) ? await selectPublished<{ details: unknown }>("projects", "details", `&slug=eq.${slug}`) : null;
+  const live = rows?.[0]?.details;
+  return hasDetails(live) ? live : (fallbackDetails[slug] ?? {});
 });
 
 /** All published skills, including those still marked "needs verification". */
