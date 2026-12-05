@@ -42,6 +42,27 @@ Set both in `.env.local` and in Vercel → Settings → Environment Variables. N
 
 The page is a standard resume (header, summary, experience, projects, education, skills, achievements, additional). **Download PDF** opens the uploaded PDF when the resume has one; otherwise it prints the page, and the print styles in `globals.css` turn it into a plain black-on-white A4 document.
 
+## Blog
+
+Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdown. `src/lib/blog.ts` reads them, refreshing every 60 seconds, and renders them with `marked`.
+
+- **Pages**:
+  - `/blog`: the featured article, then the rest, with topic chips.
+  - `/blog/category/<slug>`: one topic.
+  - `/blog/<slug>`: the article. It has a sticky "On this page" list, product cards, a closing "Take the next step" section, share links, an author box and related articles.
+  - `/blog/rss.xml`: the RSS feed.
+- **Visibility**: Supabase only returns published articles whose `published_at` has passed. A scheduled article appears by itself within a minute of its time.
+- **Custom blocks**:
+  - `:::product {type slug} :::` becomes a card linking to the hub item, with `utm_source=yusufaiman.me&utm_medium=blog&utm_campaign=<slug>`.
+  - `:::callout {type} … :::` becomes a highlighted note.
+  - Products that are missing from the hub or unpublished are left out. The closing section skips products already shown in the text. Raw HTML in an article is shown as text, never run.
+- **Selling**: clicks on product cards are recorded as `buy_click` (with the item type) in `site_events`, so they show in the admin dashboard.
+- **SEO**:
+  - The title and description come from the SEO fields, or else from the title and summary.
+  - Open Graph is `type: article`, with published and modified times, section and tags.
+  - Each article has BlogPosting and BreadcrumbList JSON-LD. It gets FAQPage too when it has an H2 "FAQ" followed by at least two H3 questions. `/blog` adds a Blog schema.
+  - The sitemap lists `/blog`, each topic, and each article that is not noindex (with its cover).
+
 ## SEO
 
 - **Primary domain**: `siteUrl` in `src/lib/seo.ts` is `https://www.yusufaiman.me`; the apex redirects there. Canonicals, the sitemap, robots and schema all use it.

@@ -6,8 +6,9 @@ export const runtime = "nodejs";
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 
-const EVENTS = new Set(["page_view", "resume_download", "contact_submit", "outbound_click"]);
-const TYPES = new Set(["project", "resume", "page", "link"]);
+const EVENTS = new Set(["page_view", "resume_download", "contact_submit", "outbound_click", "buy_click"]);
+// buy_click: a product card in a blog article (resource, course, app or service on the hub).
+const TYPES = new Set(["project", "resume", "page", "link", "resource", "course", "app", "service"]);
 const DEVICES = new Set(["mobile", "tablet", "desktop"]);
 const BOT = /bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|whatsapp|vercel/i;
 
