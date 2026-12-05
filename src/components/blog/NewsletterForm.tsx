@@ -75,7 +75,7 @@ export function NewsletterForm({ lang, variant = "article", title, text, onDone 
           {/* Honeypot: hidden from people, filled in by bots. */}
           <input className="blog-newsletter-trap" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           <p id={`${id}-note`} className={state === "error" ? "blog-newsletter-error" : "blog-newsletter-fine"} role={state === "error" ? "alert" : undefined}>
-            {state === "error" ? error : t.fine}
+            {state === "error" ? error : <>{t.fine} <a href="/privacy-policy">{t.privacy}</a></>}
           </p>
         </form>
       )}

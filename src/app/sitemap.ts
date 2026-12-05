@@ -26,6 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/skills", "monthly", 0.7],
     ["/achievements", "monthly", 0.6],
     ["/contact", "yearly", 0.6],
+    ["/privacy-policy", "yearly", 0.3],
+    ["/terms", "yearly", 0.3],
   ];
   const blogIndexLanguages = { languages: { en: abs(blogPath("en")), ms: abs(blogPath("ms")) } };
   return [

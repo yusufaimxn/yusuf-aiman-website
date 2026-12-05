@@ -64,7 +64,7 @@ export function ContactForm() {
         {status === "success" && <motion.div className="form-feedback form-feedback-success" role="status" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }}><Check size={18} /><div><strong>Message Sent Successfully</strong><span>Thanks for reaching out. Your message has been submitted successfully, and I&apos;ll get back to you as soon as possible.</span></div></motion.div>}
       </AnimatePresence>
       <motion.button className="button button-primary" type="submit" disabled={status === "sending"} aria-busy={status === "sending"} whileHover={status === "sending" ? undefined : { y: -2 }} whileTap={status === "sending" ? undefined : { scale: .98 }}>{status === "sending" ? <><Loader2 className="contact-spinner" size={16} /> Sending Message...</> : <><Send size={16} /> Send Message <ArrowUpRight size={15} /></>}</motion.button>
-      <p className="form-note">Your message is sent through a secure server-side delivery flow. Please don&apos;t include passwords or sensitive personal information.</p>
+      <p className="form-note">Your message is sent through a secure server-side delivery flow. Please don&apos;t include passwords or sensitive personal information. I use your details only to reply: see the <a href="/privacy-policy">Privacy Policy</a>.</p>
     </form>
   );
 }

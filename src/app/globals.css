@@ -1419,3 +1419,7 @@ main .resume-doc .resume-section > h2 { margin: 0 0 14px; padding-bottom: 8px; b
   .sf-view { height:36px; }
   .sf-view button { width:28px; }
 }
+
+/* Privacy policy (app/privacy-policy): blog prose at a readable width. */
+.legal-body { padding: 48px 0 96px; }
+.legal-body .page-prose { max-width: 760px; }

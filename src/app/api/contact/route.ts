@@ -20,7 +20,9 @@ function getRateLimiter() {
   rateLimiter = new Ratelimit({
     redis: new Redis({ url, token }),
     limiter: Ratelimit.slidingWindow(5, "10 m"),
-    analytics: true,
+    // No Upstash analytics: they would keep each sender's IP address. The privacy policy says the IP is only a
+    // counter that expires with the 10-minute window.
+    analytics: false,
     prefix: "yusuf-portfolio:contact",
   });
   return rateLimiter;

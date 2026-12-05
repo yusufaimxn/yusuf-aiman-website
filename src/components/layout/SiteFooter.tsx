@@ -20,6 +20,9 @@ export function SiteFooter() {
           {socialLinks.map((social) => <a href={social.href} target="_blank" rel="noreferrer" key={social.label}>{social.label}</a>)}
           <span className="footer-divider" />
           {navItems.slice(0, 4).map((item) => <Link href={item.href} key={item.href}>{item.label}</Link>)}
+          <span className="footer-divider" />
+          <Link href="/privacy-policy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
         </div>
       </div>
     </footer>
