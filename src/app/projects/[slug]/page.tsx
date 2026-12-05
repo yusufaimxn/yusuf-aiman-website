@@ -9,7 +9,7 @@ import { ProjectCard } from "@/components/work/WorkCatalog";
 import { StructuredData } from "@/components/seo/StructuredData";
 import type { Project, Skill } from "@/data/portfolio";
 import type { DetailItem, ProjectDetails } from "@/data/project-details";
-import { getProjectDetails, getProjects, getSkills } from "@/lib/content";
+import { getProjectDetails, getProjectSeo, getProjects, getSkills } from "@/lib/content";
 import { createBreadcrumbSchema, createPageMetadata, createProjectSchema } from "@/lib/seo";
 
 // Every project has this page. The card fields come from the project row; everything else from projects.details,
@@ -41,19 +41,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const project = (await getProjects()).find((item) => item.slug === slug);
   if (!project) return createPageMetadata({ title: "Project not found | Yusuf Aiman", description: "The requested Yusuf Aiman project page could not be found.", path: `/projects/${slug}`, noIndex: true });
   // A search snippet of up to ~160 characters: the card description, topped up from the overview when it is short.
-  const d = await getProjectDetails(slug);
-  let description = project.description.trim();
+  const [d, seo] = await Promise.all([getProjectDetails(slug), getProjectSeo(slug)]);
+  let description = seo.seoDescription || project.description.trim();
   const extra = paragraphs(d.overview || project.summary)[0] ?? "";
-  if (description.length < 120 && extra) description = `${description.replace(/\.?$/, ".")} ${extra}`;
+  if (!seo.seoDescription && description.length < 120 && extra) description = `${description.replace(/\.?$/, ".")} ${extra}`;
   if (description.length > 160) description = `${description.slice(0, 157).replace(/\s+\S*$/, "").replace(/[,.;:]$/, "")}…`;
   return createPageMetadata({
-    title: `${project.name} — Project by Yusuf Aiman`,
+    title: seo.seoTitle || `${project.name} — Project by Yusuf Aiman`,
     description,
     path: `/projects/${project.slug}`,
     type: "article",
-    keywords: [project.name, project.category, ...project.technologies],
+    keywords: [seo.focusKeyword, project.name, project.category, ...project.technologies].filter(Boolean),
     image: project.coverImage ? { url: project.coverImage, alt: `${project.name} by Yusuf Aiman` } : undefined,
-    noIndex: project.slug === "omni-systems-internal",
+    noIndex: seo.noindex || project.slug === "omni-systems-internal",
   });
 }
 
@@ -101,7 +101,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const index = projects.findIndex((item) => item.slug === slug);
   if (index < 0) notFound();
   const project = projects[index];
-  const [d, skills] = await Promise.all([getProjectDetails(slug), getSkills()]) as [ProjectDetails, Skill[]];
+  const [d, skills, seo] = await Promise.all([getProjectDetails(slug), getSkills(), getProjectSeo(slug)]) as [ProjectDetails, Skill[], Awaited<ReturnType<typeof getProjectSeo>>];
 
   const previous = projects[(index - 1 + projects.length) % projects.length];
   const next = projects[(index + 1) % projects.length];
@@ -152,6 +152,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       {(item.title || item.text) && <figcaption>{item.title && <strong>{item.title}</strong>}{item.text && <span>{item.text}</span>}</figcaption>}
     </figure>)}
   </div> });
+  // Questions written in the admin (Projects > SEO); also sent to Google as FAQ data below.
+  add(seo.faqs.length, { id: "faq", label: "FAQ", eyebrow: "FAQ", title: "Questions people ask.", body: <List items={seo.faqs.map((f) => ({ title: f.q, text: f.a }))} /> });
   add(more.length, { id: "more", label: "More work", eyebrow: "More work", title: "Related projects.", wide: true, body: <>
     <div className="sf-grid home-work-grid">{more.map((item, i) => <ProjectCard key={item.slug} project={item} index={i} />)}</div>
     <nav className="project-pager" aria-label="Previous and next project">
@@ -161,7 +163,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   </> });
 
   return <>
-    <StructuredData data={[createProjectSchema(project, paragraphs(d.overview)[0] || project.description, d.year), createBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Projects", path: "/projects" }, { name: project.name, path: `/projects/${project.slug}` }])]} />
+    <StructuredData data={[createProjectSchema(project, paragraphs(d.overview)[0] || project.description, d.year), createBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Projects", path: "/projects" }, { name: project.name, path: `/projects/${project.slug}` }]),
+      ...(seo.faqs.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: seo.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : [])]} />
     <main className="storefront-home hub-page project-page">
       <section className="sf-hero project-hero"><div className="container sf-hero-inner">
         <div>

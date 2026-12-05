@@ -123,6 +123,22 @@ export const getProjectDetails = cache(async (slug: string): Promise<ProjectDeta
   return hasDetails(live) ? live : (fallbackDetails[slug] ?? {});
 });
 
+export type ProjectSeo = { seoTitle: string; seoDescription: string; focusKeyword: string; faqs: { q: string; a: string }[]; noindex: boolean };
+
+/**
+ * A project's SEO fields from the admin (title and description for Google, focus keyword, FAQ, hide from search).
+ * Empty when the columns are missing or the row is gone, so the page falls back to its own wording.
+ */
+export const getProjectSeo = cache(async (slug: string): Promise<ProjectSeo> => {
+  type Row = { seo_title: string | null; seo_description: string | null; focus_keyword: string | null; faqs: unknown; noindex: boolean | null };
+  const rows = /^[a-z0-9-]+$/.test(slug) ? await selectPublished<Row>("projects", "seo_title,seo_description,focus_keyword,faqs,noindex", `&slug=eq.${slug}`) : null;
+  const row = rows?.[0];
+  const faqs = (Array.isArray(row?.faqs) ? row.faqs : [])
+    .map((f: { q?: unknown; a?: unknown }) => ({ q: String(f?.q ?? "").trim(), a: String(f?.a ?? "").trim() }))
+    .filter((f) => f.q && f.a);
+  return { seoTitle: row?.seo_title?.trim() || "", seoDescription: row?.seo_description?.trim() || "", focusKeyword: row?.focus_keyword?.trim() || "", faqs, noindex: Boolean(row?.noindex) };
+});
+
 /** All published skills, including those still marked "needs verification". */
 export const getSkills = cache(async (): Promise<Skill[]> => {
   const rows = await selectPublished<SkillRow>(

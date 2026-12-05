@@ -15,6 +15,7 @@ Projects, experience, skills, achievements, the About page and the resume are ma
   - the **Work catalogue** (`components/work/WorkCatalog.tsx`, loaded by `WorkPage.tsx`);
   - the header search, which gets a small search index from `layout.tsx`.
 - **Work catalogue**: `/projects`, `/experience`, `/skills` and `/achievements` are one page laid out like the hub home (hero stats, sticky tabs, Category and Sort dropdowns, hub cards). Each URL opens its own tab; switching tabs uses `history.pushState`. Categories in the filter come from the data, so a new category added in the admin shows up by itself. In the header, all four are the single "Work" tab.
+- **Project SEO**: `getProjectSeo()` reads `seo_title`, `seo_description`, `focus_keyword`, `faqs` and `noindex` (migration `20261210000000_item_seo.sql`, edited in the admin's SEO card). The page uses them for its title, description, keywords and robots, shows the FAQ as its own section and sends it as FAQPage data. Empty fields keep the page's own wording.
 - **New projects** created in the admin get a page at `/projects/<slug>` on first visit (`dynamicParams`).
 - **Case studies** stay in `src/data/project-case-studies.ts`. A project without one uses the generic layout.
 - **New categories** created in the admin appear as extra filters after the built-in ones.
