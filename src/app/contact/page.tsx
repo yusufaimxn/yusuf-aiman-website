@@ -1,12 +1,14 @@
 import { ArrowUpRight } from "lucide-react";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { pageMetadata } from "@/lib/page-seo";
+import { getPageSeo } from "@/lib/content";
+import { PageExtras } from "@/components/seo/PageText";
 import { HUB_URL, socialLinks } from "@/data/portfolio";
-import { createPageMetadata } from "@/lib/seo";
 
-export const metadata = createPageMetadata({
+// Wording in code; the admin's Page SEO screen can override it.
+export const generateMetadata = () => pageMetadata("/contact", {
   title: "Contact Yusuf Aiman | Developer in Malaysia",
   description: "Contact Yusuf Aiman for software development opportunities, technical collaborations, professional discussions, and digital projects.",
-  path: "/contact",
 });
 
 const EMAIL = "myusufaiman05@gmail.com";
@@ -14,7 +16,8 @@ const social = (label: string) => socialLinks.find((item) => item.label === labe
 const handle = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 // Laid out like About and Resume: the hub hero, then sections with the heading on the left and content on the right.
-export default function ContactPage() {
+export default async function ContactPage() {
+  const seo = await getPageSeo("/contact");
   const whatsapp = social("WhatsApp");
   const channels = [
     { label: "Email", value: EMAIL, href: `mailto:${EMAIL}` },
@@ -82,5 +85,6 @@ export default function ContactPage() {
         </div>
       </div>
     </section>
+    <PageExtras seo={seo} campaign="contact" />
   </main>;
 }

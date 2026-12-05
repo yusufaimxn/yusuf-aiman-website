@@ -101,10 +101,11 @@ function ExperienceCard({ experience, index }: { experience: Experience; index: 
         <Badges category={experience.category} flag={experience.isCurrent && "Current"} />
       </div>
     : <CoverMedia code={initials(experience.organisation || experience.title)}><Badges category={experience.category} flag={experience.isCurrent && "Current"} /></CoverMedia>;
-  return <CardShell index={index} className={experience.logoUrl ? "app-card work-card" : "svc-card work-card"} href={experience.linkUrl} external
+  const href = `/experience/${experience.slug}`;
+  return <CardShell index={index} className={experience.logoUrl ? "app-card work-card" : "svc-card work-card"} href={href}
     media={media} title={experience.title} text={experience.description} tags={[experience.organisation, ...experience.skills]}
     status={<span className={`sf-price ${experience.isCurrent ? "is-free" : "is-soon"}`}>{experience.period || (experience.isCurrent ? "Present" : experience.organisation)}</span>}
-    action={experience.linkUrl && <ActionLink href={experience.linkUrl} external>Visit</ActionLink>} />;
+    action={<ActionLink href={href}>View role</ActionLink>} />;
 }
 
 function SkillCard({ skill, index }: { skill: Skill; index: number }) {
@@ -115,11 +116,12 @@ function SkillCard({ skill, index }: { skill: Skill; index: number }) {
 }
 
 function AchievementCard({ achievement, index }: { achievement: WorkAchievement; index: number }) {
-  return <CardShell index={index} className="svc-card work-card" href={achievement.linkUrl} external
+  const href = `/achievements/${achievement.slug}`;
+  return <CardShell index={index} className="svc-card work-card" href={href}
     media={<CoverMedia cover={achievement.coverUrl} code={achievement.year || initials(achievement.title)}><Badges category={achievement.category} flag={achievement.featured && "Featured"} /></CoverMedia>}
     title={achievement.title} text={achievement.description} tags={[achievement.organisation]}
     status={<span className="sf-price is-soon">{achievement.year || achievement.organisation}</span>}
-    action={achievement.linkUrl && <ActionLink href={achievement.linkUrl} external>View</ActionLink>} />;
+    action={<ActionLink href={href}>View</ActionLink>} />;
 }
 
 // ---------- Hub controls ----------
@@ -162,8 +164,10 @@ function ControlSelect<T extends string>({ icon, label, value, defaultValue, onC
 }
 
 // ---------- Catalogue ----------
-export function WorkCatalog({ projects, experiences, skills, achievements, initialTab }: {
+export function WorkCatalog({ projects, experiences, skills, achievements, initialTab, titles, extras }: {
   projects: Project[]; experiences: Experience[]; skills: Skill[]; achievements: WorkAchievement[]; initialTab: WorkTab;
+  /** Page titles and end-of-page text from the admin's Page SEO, per tab (WorkPage renders them on the server). */
+  titles?: Partial<Record<WorkTab, string>>; extras?: Partial<Record<WorkTab, ReactNode>>;
 }) {
   // The tab is the URL: switching uses history.pushState, which Next keeps in step with usePathname.
   const pathname = usePathname();
@@ -188,7 +192,7 @@ export function WorkCatalog({ projects, experiences, skills, achievements, initi
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  useEffect(() => { document.title = TITLE[tab]; }, [tab]);
+  useEffect(() => { document.title = titles?.[tab] || TITLE[tab]; }, [tab, titles]);
 
   const items = sections[tab];
   const filter = filters[tab];
@@ -230,5 +234,6 @@ export function WorkCatalog({ projects, experiences, skills, achievements, initi
           : <div className="work-empty"><Search className="icon" aria-hidden="true" /><h3>No {NOUN[tab][1]} yet.</h3><p>{filter !== "All" ? "Try another category." : "New entries will appear here."}</p>{filter !== "All" && <button className="empty-clear" type="button" onClick={clearFilters}>Clear filters <X className="icon" aria-hidden="true" /></button>}</div>}
       </div>
     </section>
+    {extras?.[tab]}
   </main>;
 }

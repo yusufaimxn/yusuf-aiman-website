@@ -123,21 +123,66 @@ export const getProjectDetails = cache(async (slug: string): Promise<ProjectDeta
   return hasDetails(live) ? live : (fallbackDetails[slug] ?? {});
 });
 
-export type ProjectSeo = { seoTitle: string; seoDescription: string; focusKeyword: string; faqs: { q: string; a: string }[]; noindex: boolean };
+// ---------------------------------------------------------------------------
+// SEO written in the admin: per item (projects, experience, achievements) and per main page (page_seo).
+// Empty fields, missing columns or a missing row give empty values, so pages keep the wording in code.
+// ---------------------------------------------------------------------------
+export type Faq = { q: string; a: string };
+export type ItemSeo = { seoTitle: string; seoDescription: string; focusKeyword: string; content: string; faqs: Faq[]; noindex: boolean };
+type SeoRow = { seo_title?: string | null; seo_description?: string | null; focus_keyword?: string | null; content?: string | null; faqs?: unknown; noindex?: boolean | null };
 
-/**
- * A project's SEO fields from the admin (title and description for Google, focus keyword, FAQ, hide from search).
- * Empty when the columns are missing or the row is gone, so the page falls back to its own wording.
- */
-export const getProjectSeo = cache(async (slug: string): Promise<ProjectSeo> => {
-  type Row = { seo_title: string | null; seo_description: string | null; focus_keyword: string | null; faqs: unknown; noindex: boolean | null };
-  const rows = /^[a-z0-9-]+$/.test(slug) ? await selectPublished<Row>("projects", "seo_title,seo_description,focus_keyword,faqs,noindex", `&slug=eq.${slug}`) : null;
-  const row = rows?.[0];
-  const faqs = (Array.isArray(row?.faqs) ? row.faqs : [])
+const EMPTY_SEO: ItemSeo = { seoTitle: "", seoDescription: "", focusKeyword: "", content: "", faqs: [], noindex: false };
+const seoFromRow = (row?: SeoRow | null): ItemSeo => !row ? EMPTY_SEO : ({
+  seoTitle: row.seo_title?.trim() || "",
+  seoDescription: row.seo_description?.trim() || "",
+  focusKeyword: row.focus_keyword?.trim() || "",
+  content: row.content?.trim() || "",
+  faqs: (Array.isArray(row.faqs) ? row.faqs : [])
     .map((f: { q?: unknown; a?: unknown }) => ({ q: String(f?.q ?? "").trim(), a: String(f?.a ?? "").trim() }))
-    .filter((f) => f.q && f.a);
-  return { seoTitle: row?.seo_title?.trim() || "", seoDescription: row?.seo_description?.trim() || "", focusKeyword: row?.focus_keyword?.trim() || "", faqs, noindex: Boolean(row?.noindex) };
+    .filter((f) => f.q && f.a),
+  noindex: Boolean(row.noindex),
 });
+
+const SEO_COLUMNS = "seo_title,seo_description,focus_keyword,faqs,noindex";
+const SEO_TABLES = { projects: SEO_COLUMNS, experiences: `${SEO_COLUMNS},content`, achievements: `${SEO_COLUMNS},content` } as const;
+export type SeoTable = keyof typeof SEO_TABLES;
+
+/** One published item's SEO fields (projects have no content: their page has its own sections). */
+export const getItemSeo = cache(async (table: SeoTable, slug: string): Promise<ItemSeo> => {
+  if (!/^[a-z0-9-]+$/.test(slug)) return EMPTY_SEO;
+  const rows = await selectPublished<SeoRow>(table, SEO_TABLES[table], `&slug=eq.${slug}`);
+  return seoFromRow(rows?.[0]);
+});
+
+/** A project's SEO fields. */
+export const getProjectSeo = (slug: string) => getItemSeo("projects", slug);
+
+/** Slugs of published items hidden from search engines (left out of the sitemap). */
+export const getNoindexSlugs = cache(async (table: SeoTable): Promise<Set<string>> => {
+  const rows = await selectPublished<{ slug: string }>(table, "slug", "&noindex=eq.true");
+  return new Set((rows ?? []).map((row) => row.slug));
+});
+
+export const PAGE_PATHS = ["/", "/about", "/projects", "/experience", "/skills", "/achievements", "/resume", "/contact"] as const;
+export type PagePath = (typeof PAGE_PATHS)[number];
+
+/** SEO for the main pages (page_seo, edited in the admin's Page SEO screen), keyed by path. */
+export const getAllPageSeo = cache(async (): Promise<Map<string, ItemSeo>> => {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return new Map();
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/page_seo?select=path,${SEO_COLUMNS},content`, {
+      headers: { apikey: SUPABASE_KEY },
+      next: { revalidate: CONTENT_REVALIDATE, tags: ["portfolio", "page_seo"] },
+    });
+    if (!response.ok) return new Map();
+    const rows = (await response.json()) as (SeoRow & { path: string })[];
+    return new Map(rows.map((row) => [row.path, seoFromRow(row)]));
+  } catch {
+    return new Map();
+  }
+});
+
+export const getPageSeo = async (path: PagePath): Promise<ItemSeo> => (await getAllPageSeo()).get(path) ?? EMPTY_SEO;
 
 /** All published skills, including those still marked "needs verification". */
 export const getSkills = cache(async (): Promise<Skill[]> => {

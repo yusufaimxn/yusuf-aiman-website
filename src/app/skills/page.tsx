@@ -1,10 +1,10 @@
 import { WorkPage } from "@/components/work/WorkPage";
-import { createPageMetadata } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-seo";
 
-export const metadata = createPageMetadata({
+// Wording in code; the admin's Page SEO screen can override it.
+export const generateMetadata = () => pageMetadata("/skills", {
   title: "Technical Skills & Technologies | Yusuf Aiman",
   description: "Discover Yusuf Aiman's technical skills in Next.js, React, TypeScript, Flutter, Supabase, Laravel, and modern software development.",
-  path: "/skills",
 });
 
 export default function Page() {

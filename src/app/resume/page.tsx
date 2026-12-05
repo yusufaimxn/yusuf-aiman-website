@@ -3,13 +3,14 @@ import type { ReactNode } from "react";
 import { SectionNav } from "@/components/shared/SectionNav";
 import { ResumePdfButton } from "@/components/resume/ResumePdfButton";
 import { skillCategories } from "@/data/portfolio";
-import { getResume } from "@/lib/content";
-import { createPageMetadata } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-seo";
+import { PageExtras } from "@/components/seo/PageText";
+import { getPageSeo, getResume } from "@/lib/content";
 
-export const metadata = createPageMetadata({
+// Wording in code; the admin's Page SEO screen can override it.
+export const generateMetadata = () => pageMetadata("/resume", {
   title: "Resume | Yusuf Aiman — Full-Stack Developer",
   description: "View Yusuf Aiman's professional resume: experience, projects, education, skills and achievements.",
-  path: "/resume",
 });
 
 // The resume is built in the admin (Resume builder). This page lays it out in a standard resume format:
@@ -33,7 +34,7 @@ function Entry({ title, sub, side, bullets, text }: { title: ReactNode; sub?: Re
 }
 
 export default async function ResumePage() {
-  const resume = await getResume();
+  const [resume, seo] = await Promise.all([getResume(), getPageSeo("/resume")]);
   const updated = monthYear(resume.updatedAt) || "October 2026";
   const fileName = `${resume.fullName.replace(/[^A-Za-z0-9]+/g, "_")}_Resume.pdf`;
   const contact = [
@@ -116,5 +117,6 @@ export default async function ResumePage() {
         <footer className="resume-foot">Updated {updated}</footer>
       </article>
     </div>
+    <PageExtras seo={seo} campaign="resume" />
   </main>;
 }

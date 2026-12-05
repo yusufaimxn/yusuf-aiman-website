@@ -5,13 +5,14 @@ import { SectionNav } from "@/components/shared/SectionNav";
 import { ProjectCard } from "@/components/work/WorkCatalog";
 import { SkillIcon } from "@/components/skills/SkillIcon";
 import { HUB_URL, skillCategories } from "@/data/portfolio";
-import { getAboutSections, getAchievements, getExperiences, getProjects, getResume } from "@/lib/content";
-import { createPageMetadata } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-seo";
+import { PageExtras } from "@/components/seo/PageText";
+import { getAboutSections, getAchievements, getExperiences, getPageSeo, getProjects, getResume } from "@/lib/content";
 
-export const metadata = createPageMetadata({
+// Wording in code; the admin's Page SEO screen can override it.
+export const generateMetadata = () => pageMetadata("/", {
   title: "Yusuf Aiman | Full-Stack Developer & Software Engineer",
   description: "Yusuf Aiman is a full-stack developer and software engineer in Cyberjaya, Malaysia. Explore his web apps, mobile projects, business systems and experience.",
-  path: "/",
 });
 
 // The home page is a summary of the rest of the site, not a page of its own claims:
@@ -44,7 +45,7 @@ function Section({ id, index, eyebrow, title, more, wide, children }: { id: stri
 }
 
 export default async function Home() {
-  const [about, projects, experiences, achievements, resume] = await Promise.all([getAboutSections(), getProjects(), getExperiences(), getAchievements(), getResume()]);
+  const [about, projects, experiences, achievements, resume, seo] = await Promise.all([getAboutSections(), getProjects(), getExperiences(), getAchievements(), getResume(), getPageSeo("/")]);
 
   const aboutHero = about.find((section) => section.kind === "hero");
   const story = about.find((section) => section.kind === "text");
@@ -106,14 +107,14 @@ export default async function Home() {
     {roles.length > 0 && <Section id="experience" index={number("experience")} eyebrow="Experience" title="Learning by *doing.*" more={<More href="/experience">Full timeline</More>}>
       <ol className="about-timeline">{roles.map((role) => <li key={role.slug}>
         <span className="about-timeline-period">{role.period || (role.isCurrent ? "Present" : "")}</span>
-        <div><h3>{role.title}</h3>{role.organisation && <p className="about-timeline-sub">{role.organisation}</p>}{role.description && <p>{role.description}</p>}</div>
+        <div><h3><Link href={`/experience/${role.slug}`}>{role.title}</Link></h3>{role.organisation && <p className="about-timeline-sub">{role.organisation}</p>}{role.description && <p>{role.description}</p>}</div>
       </li>)}</ol>
     </Section>}
 
     {wins.length > 0 && <Section id="achievements" index={number("achievements")} eyebrow="Achievements" title="Milestones along the *way.*" more={<More href="/achievements">All achievements</More>}>
       <ol className="about-list home-wins">{wins.map((item, i) => <li key={item.slug}>
         <span className="about-list-index">{pad(i + 1)}</span>
-        <h3>{item.linkUrl ? <a href={item.linkUrl} target="_blank" rel="noreferrer">{item.title}</a> : item.title}</h3>
+        <h3><Link href={`/achievements/${item.slug}`}>{item.title}</Link></h3>
         <p>{[item.organisation, item.year || item.category].filter(Boolean).join(" · ")}</p>
       </li>)}</ol>
     </Section>}
@@ -130,5 +131,6 @@ export default async function Home() {
         <a className="button button-secondary" href={HUB_URL} target="_blank" rel="noreferrer">Visit the Hub <ArrowUpRight size={15} aria-hidden="true" /></a>
       </div>
     </Section>
+    <PageExtras seo={seo} campaign="home" start={number("next") + 1} />
   </main>;
 }

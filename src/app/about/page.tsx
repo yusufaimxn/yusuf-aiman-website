@@ -3,16 +3,18 @@ import { Fragment, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { SectionNav } from "@/components/shared/SectionNav";
 import type { AboutSection } from "@/data/about";
-import { getAboutSections } from "@/lib/content";
+import { getAboutSections, getPageSeo } from "@/lib/content";
 import { StructuredData } from "@/components/seo/StructuredData";
-import { createBreadcrumbSchema, createPageMetadata, createProfilePageSchema } from "@/lib/seo";
+import { pageMetadata } from "@/lib/page-seo";
+import { PageExtras } from "@/components/seo/PageText";
+import { createBreadcrumbSchema, createProfilePageSchema } from "@/lib/seo";
 
 const DESCRIPTION = "Learn about Yusuf Aiman's journey through technology, entrepreneurship, education, leadership, and software development.";
 
-export const metadata = createPageMetadata({
+// Wording in code; the admin's Page SEO screen can override it.
+export const generateMetadata = () => pageMetadata("/about", {
   title: "About Yusuf Aiman | Developer, Founder & Entrepreneur",
   description: DESCRIPTION,
-  path: "/about",
   type: "profile",
 });
 
@@ -44,7 +46,7 @@ function Body({ section }: { section: AboutSection }) {
 }
 
 export default async function AboutPage() {
-  const all = await getAboutSections();
+  const [all, seo] = await Promise.all([getAboutSections(), getPageSeo("/about")]);
   const hero = all.find((section) => section.kind === "hero");
   const sections = all.filter((section) => section.kind !== "hero");
   const actions: ReactNode = <div className="about-actions">
@@ -79,6 +81,7 @@ export default async function AboutPage() {
         </div>
       </div>
     </section>)}
+    <PageExtras seo={seo} campaign="about" start={sections.length + 1} />
   </main>
   </>;
 }
