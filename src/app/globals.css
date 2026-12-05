@@ -1280,3 +1280,6 @@ main .resume-doc .resume-section > h2 { margin: 0 0 14px; padding-bottom: 8px; b
 .blog-translation:hover { border-color: var(--fg); color: var(--fg); }
 .blog-head .blog-translation { display: flex; width: max-content; margin-left: auto; margin-right: auto; }
 @media (max-width: 560px) { .blog-head .blog-translation { margin-left: 0; } }
+
+/* End of the article text, watched by ReadTracker. */
+.blog-read-end { display:block; height:1px; }

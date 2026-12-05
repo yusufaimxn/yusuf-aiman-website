@@ -53,7 +53,7 @@ Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdo
   - `/blog/rss.xml`: the RSS feed.
 - **Visibility**: Supabase only returns published articles whose `published_at` has passed. A scheduled article appears by itself within a minute of its time.
 - **Custom blocks**:
-  - `:::product {type slug} :::` becomes a card linking to the hub item, with `utm_source=yusufaiman.me&utm_medium=blog&utm_campaign=<slug>`.
+  - `:::product {type slug} :::` becomes a card linking to the hub item, with `utm_source=yusufaiman.me&utm_medium=blog&utm_campaign=<slug>` (`ms/<slug>` for a Malay article).
   - `:::callout {type} … :::` becomes a highlighted note.
   - Products that are missing from the hub or unpublished are left out. The closing section skips products already shown in the text. Raw HTML in an article is shown as text, never run.
 - **Selling**: clicks on product cards are recorded as `buy_click` (with the item type) in `site_events`, so they show in the admin dashboard.
@@ -91,11 +91,14 @@ Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdo
   - page views (on every route change);
   - clicks on links marked `data-track` (the resume download);
   - outbound links;
-  - contact form sends, by enquiry type only (from `ContactForm`).
+  - contact form sends, by enquiry type only (from `ContactForm`);
+  - blog product-card clicks (`buy_click`), and `article_read` when a reader reaches the end of an article after at least 10 seconds (`components/blog/ReadTracker.tsx`).
 - **How it is sent:** with `sendBeacon` to `/api/track`. That route checks the event, drops bots, and inserts into Supabase `site_events` (site `portfolio`) with the server-side publishable key.
 - **What is stored:** no IP, user agent or personal data. Each event carries:
   - a random per-tab session id;
   - the referring domain (on the first page of a visit only);
+  - the campaign the visit arrived by, as `<utm_medium>:<utm_campaign>`, kept for the tab's visit (only when the link had one);
   - the device class.
+- **Blog → hub:** links from an article to the hub carry `utm_medium=blog&utm_campaign=<slug>` (`ms/<slug>` for Malay; `blogUtm()` in `lib/blog.ts`). The hub stores that as campaign `blog:<slug>`, so the admin can credit hub downloads, buy clicks and enquiries to the article (`blog_stats`).
 - **What is skipped:** only *.yusufaiman.me records.
 - **Excluding your own visits:** `?notrack=1` turns tracking off in that browser.

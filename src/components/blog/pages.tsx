@@ -7,9 +7,10 @@ import { ArticleToc } from "@/components/blog/ArticleToc";
 import { BlogIndex } from "@/components/blog/BlogIndex";
 import { HtmlLang } from "@/components/blog/HtmlLang";
 import { PostCard } from "@/components/blog/PostCard";
+import { ReadTracker } from "@/components/blog/ReadTracker";
 import { StructuredData } from "@/components/seo/StructuredData";
 import {
-  blogPath, fmtDate, getAllPosts, getCatalog, getPost, getPosts, postPath, postUrl, productCardHtml, relatedPosts, renderArticle, T, translationOf, type Lang,
+  blogPath, blogUtm, fmtDate, getAllPosts, getCatalog, getPost, getPosts, postPath, postUrl, productCardHtml, relatedPosts, renderArticle, T, translationOf, type Lang,
 } from "@/lib/blog";
 import { createBreadcrumbSchema, createPageMetadata, hubUrl, siteUrl } from "@/lib/seo";
 
@@ -243,6 +244,7 @@ export async function ArticlePage({ lang, slug }: { lang: Lang; slug: string }) 
             </details>}
 
             <div className="blog-prose" dangerouslySetInnerHTML={{ __html: html }} />
+            <ReadTracker slug={post.slug} title={post.title} />
 
             {endProducts.length > 0 && <section className="blog-get" aria-labelledby="blog-get-title">
               <span className="eyebrow">{inlineProducts.length ? t.readyEyebrow : t.recommended}</span>
@@ -263,7 +265,7 @@ export async function ArticlePage({ lang, slug }: { lang: Lang; slug: string }) 
                   <p>{t.authorBio}</p>
                   <div className="blog-author-links">
                     <Link className="button button-primary" href="/contact">{t.workWithMe} <ArrowUpRight size={15} aria-hidden="true" /></Link>
-                    <a className="button button-secondary" href={`${hubUrl}?utm_source=yusufaiman.me&utm_medium=blog&utm_campaign=${post.slug}`}>{t.browseHub}</a>
+                    <a className="button button-secondary" href={blogUtm(hubUrl, post.slug, lang)}>{t.browseHub}</a>
                   </div>
                 </div>
               </div>

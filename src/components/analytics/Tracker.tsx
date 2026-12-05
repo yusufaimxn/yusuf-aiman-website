@@ -7,6 +7,7 @@ import { useEffect } from "react";
 // (resume downloads) or that leave the site, to /api/track. Nothing personal is sent:
 //   - a random id for this tab's visit (sessionStorage);
 //   - the referring domain on the first page of a visit;
+//   - the utm campaign the visit arrived by, if any;
 //   - mobile / tablet / desktop.
 // Only the live site records anything (not localhost or previews).
 // Visiting any page with ?notrack=1 turns it off in that browser (use it on your own devices); ?notrack=0 turns it back on.
@@ -41,6 +42,16 @@ function referrer() {
   } catch { return undefined; }
 }
 
+// "<utm_medium>:<utm_campaign>" from the link this visit arrived by (e.g. a social post), kept for the tab's visit.
+function campaign() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const name = params.get("utm_campaign");
+    if (name) sessionStorage.setItem("ya-campaign", `${params.get("utm_medium") || "link"}:${name}`.slice(0, 150));
+    return sessionStorage.getItem("ya-campaign") || undefined;
+  } catch { return undefined; }
+}
+
 const device = () => (window.innerWidth < 640 ? "mobile" : window.innerWidth < 1024 ? "tablet" : "desktop");
 
 export function trackEvent(payload: Payload) {
@@ -50,6 +61,7 @@ export function trackEvent(payload: Payload) {
     path: window.location.pathname,
     session: session(),
     referrer: payload.event === "page_view" ? referrer() : undefined,
+    campaign: campaign(),
     device: device(),
   });
   // sendBeacon survives the page being left (downloads, outbound links); fetch keepalive is the fallback.

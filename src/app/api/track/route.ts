@@ -6,8 +6,9 @@ export const runtime = "nodejs";
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 
-const EVENTS = new Set(["page_view", "resume_download", "contact_submit", "outbound_click", "buy_click"]);
+const EVENTS = new Set(["page_view", "resume_download", "contact_submit", "outbound_click", "buy_click", "article_read"]);
 // buy_click: a product card in a blog article (resource, course, app or service on the hub).
+// article_read: a reader reached the end of a blog article (components/blog/ReadTracker.tsx).
 const TYPES = new Set(["project", "resume", "page", "link", "resource", "course", "app", "service"]);
 const DEVICES = new Set(["mobile", "tablet", "desktop"]);
 const BOT = /bot|crawl|spider|slurp|preview|lighthouse|headless|facebookexternalhit|whatsapp|vercel/i;
@@ -41,6 +42,9 @@ export async function POST(request: Request) {
     referrer: text(body.referrer, 200),
     device: device && DEVICES.has(device) ? device : null,
   };
+  // "<utm_medium>:<utm_campaign>" of the visit. Only sent when there is one.
+  const campaign = text(body.campaign, 150);
+  if (campaign) Object.assign(row, { campaign });
 
   try {
     await fetch(`${SUPABASE_URL}/rest/v1/site_events`, {

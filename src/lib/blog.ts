@@ -200,8 +200,10 @@ export const getCatalog = cache(async (): Promise<Map<string, ProductItem>> => {
   return new Map(lists.flat().map((item) => [`${item.type}:${item.slug}`, item]));
 });
 
-/** Link to a hub item that tells the hub's analytics which article sent the visitor. */
-export const productHref = (item: ProductItem, postSlug: string) => `${item.url}?utm_source=yusufaiman.me&utm_medium=blog&utm_campaign=${encodeURIComponent(postSlug)}`;
+/** utm_campaign for links out of an article: its slug, prefixed "ms/" for Malay ones (the same slug can exist in both). */
+export const campaignKey = (postSlug: string, lang: Lang = "en") => (lang === "en" ? postSlug : `${lang}/${postSlug}`);
+/** A hub link that tells the hub's analytics which article sent the visitor (stored there as campaign "blog:<key>"). */
+export const blogUtm = (url: string, postSlug: string, lang: Lang = "en") => `${url}?utm_source=yusufaiman.me&utm_medium=blog&utm_campaign=${encodeURIComponent(campaignKey(postSlug, lang))}`;
 
 /* ---------------------------------------------------------------------------
  * Markdown → HTML
@@ -233,7 +235,7 @@ export function productCardHtml(raw: ProductItem, postSlug: string, variant: "in
   const media = item.image
     ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" />`
     : `<span aria-hidden="true">${escapeHtml(item.title.slice(0, 1))}</span>`;
-  return `<a class="blog-product is-${variant}" href="${escapeHtml(productHref(item, postSlug))}" data-track="buy_click" data-track-type="${item.type}" data-track-slug="${escapeHtml(item.slug)}" data-track-title="${escapeHtml(item.title)}">`
+  return `<a class="blog-product is-${variant}" href="${escapeHtml(blogUtm(item.url, postSlug, lang))}" data-track="buy_click" data-track-type="${item.type}" data-track-slug="${escapeHtml(item.slug)}" data-track-title="${escapeHtml(item.title)}">`
     + `<span class="blog-product-media">${media}</span>`
     + `<span class="blog-product-body"><span class="blog-product-kind">${escapeHtml(item.kind)}</span><strong>${escapeHtml(item.title)}</strong>`
     + (item.text ? `<span class="blog-product-text">${escapeHtml(item.text)}</span>` : "")
