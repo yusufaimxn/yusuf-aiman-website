@@ -2,6 +2,7 @@ import { cache } from "react";
 import { Marked, type Tokens, type TokenizerAndRendererExtension } from "marked";
 import { CONTENT_REVALIDATE } from "@/lib/content";
 import { hubUrl, siteUrl } from "@/lib/seo";
+import { parseEmbed, youtubeThumb } from "@/lib/embeds";
 
 /*
  * Blog articles, written in the admin (admin.yusufaiman.me/blog) and stored in Supabase blog_posts.
@@ -11,6 +12,7 @@ import { hubUrl, siteUrl } from "@/lib/seo";
  * content is Markdown plus two blocks (see ADMIN-YUSUF-AIMAN/supabase/migrations/20261206000000_blog.sql):
  *   :::product {type="course" slug="x"} :::      a card for a hub item, linked to the hub
  *   :::callout {type="tip"} … :::                 a highlighted note
+ *   :::embed {url="…" caption="…"} :::          a YouTube video or a social post (lib/embeds.ts)
  *
  * Languages: English at /blog, Bahasa Melayu at /ms/blog. Two articles are translations of each other when
  * one's translation_of is the other's id; their pages link to each other with hreflang.
@@ -35,6 +37,7 @@ export const T = {
     share: "Share", writtenBy: "Written by Yusuf Aiman", authorBio: "Full-stack developer and founder of Omni Systems Technology in Cyberjaya. I build websites, apps and business systems, and write about what I learn along the way.",
     workWithMe: "Work with me", keepReading: "Keep reading", moreArticles: "More articles.", tags: "Tags", switchTo: "Baca dalam Bahasa Melayu", otherIndex: "Bahasa Melayu",
     callout: { tip: "Tip", note: "Note", warning: "Warning" } as Record<string, string>,
+    viewOn: (platform: string) => `View on ${platform}`, playVideo: "Play video", openLink: "Open link",
   },
   ms: {
     locale: "ms-MY", ogLocale: "ms_MY", languageName: "Bahasa Melayu", home: "Utama", blog: "Blog", category: "Kategori",
@@ -47,6 +50,7 @@ export const T = {
     share: "Kongsi", writtenBy: "Ditulis oleh Yusuf Aiman", authorBio: "Pembangun full-stack dan pengasas Omni Systems Technology di Cyberjaya. Saya membina laman web, aplikasi dan sistem perniagaan, dan menulis tentang apa yang saya pelajari.",
     workWithMe: "Bekerja dengan saya", keepReading: "Teruskan membaca", moreArticles: "Artikel lain.", tags: "Tag", switchTo: "Read in English", otherIndex: "English",
     callout: { tip: "Tip", note: "Nota", warning: "Amaran" } as Record<string, string>,
+    viewOn: (platform: string) => `Lihat di ${platform}`, playVideo: "Main video", openLink: "Buka pautan",
   },
 } as const;
 
@@ -245,6 +249,34 @@ export function productCardHtml(raw: ProductItem, postSlug: string, variant: "in
     + `<span class="blog-product-foot"><b>${escapeHtml(item.price)}</b><span class="blog-product-cta">${escapeHtml(item.cta)} <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span></a>`;
 }
 
+const ARROW = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const PLAY = `<svg viewBox="0 0 68 48" width="68" height="48" aria-hidden="true"><path d="M66.5 7.7a8.6 8.6 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.6 8.6 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.6 8.6 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.6 8.6 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#f00"/><path d="M45 24 27 14v20" fill="#fff"/></svg>`;
+
+/**
+ * A YouTube video or social post in an article. Social posts are the platform's own embed (lazy iframe);
+ * YouTube is a thumbnail that becomes the player on click (components/blog/EmbedEnhancer.tsx).
+ */
+export function embedHtml(rawUrl: string, caption = "", lang: Lang = "en") {
+  const e = parseEmbed(rawUrl);
+  if (!e) return "";
+  const t = T[lang];
+  const label = caption || (e.platform === "youtube" ? `${e.label} video` : `${e.label} post`);
+  const foot = `<figcaption>${caption ? `<span>${escapeHtml(caption)}</span>` : ""}<a href="${escapeHtml(e.url)}" target="_blank" rel="noopener" data-embed-out="${e.platform}">${escapeHtml(e.platform === "link" ? t.openLink : t.viewOn(e.label))} ${ARROW}</a></figcaption>`;
+  let media = "";
+  if (e.platform === "youtube" && e.id) {
+    media = `<div class="blog-embed-frame"><button type="button" class="blog-embed-play" data-src="${escapeHtml(e.src!)}" data-title="${escapeHtml(label)}" aria-label="${escapeHtml(`${t.playVideo}: ${label}`)}">`
+      + `<img src="${youtubeThumb(e.id)}" alt="" loading="lazy" decoding="async" /><span class="blog-embed-playicon">${PLAY}</span></button></div>`;
+  } else if (e.src) {
+    media = `<div class="blog-embed-frame"><iframe src="${escapeHtml(e.src)}" title="${escapeHtml(label)}" loading="lazy" height="${e.height}" scrolling="no" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  } else {
+    let host = e.url;
+    try { host = new URL(e.url).hostname.replace(/^www\./, ""); } catch { /* keep the url */ }
+    media = `<a class="blog-embed-card" href="${escapeHtml(e.url)}" target="_blank" rel="noopener"><span class="blog-embed-card-kind">${escapeHtml(e.platform === "link" ? host : e.label)}</span><strong>${escapeHtml(caption || (e.platform === "link" ? e.url : t.viewOn(e.label)))}</strong></a>`;
+    return `<figure class="blog-embed is-card">${media}</figure>`;
+  }
+  return `<figure class="blog-embed is-${e.platform}${e.vertical ? " is-vertical" : ""}">${media}${foot}</figure>`;
+}
+
 export type Heading = { id: string; text: string; level: 2 | 3 };
 export type Faq = { question: string; answer: string };
 export type Rendered = { html: string; headings: Heading[]; faq: Faq[]; inlineProducts: string[] };
@@ -290,9 +322,23 @@ export function renderArticle(markdown: string, catalog: Map<string, ProductItem
     },
   };
 
+  const embed: TokenizerAndRendererExtension = {
+    name: "embed",
+    level: "block",
+    start: (src) => src.match(/^ {0,3}:::embed\b/m)?.index,
+    tokenizer(src) {
+      const match = /^ {0,3}:::embed(?:\s+\{([^}]*)\})?\s*:::(?:\n|$)/.exec(src);
+      if (match) return { type: "embed", raw: match[0], attrs: parseAttrs(match[1]) };
+    },
+    renderer(token) {
+      const { url = "", caption = "" } = token.attrs as { url?: string; caption?: string };
+      return embedHtml(url, caption, lang);
+    },
+  };
+
   const marked = new Marked({ gfm: true, breaks: false });
   marked.use({
-    extensions: [product, callout],
+    extensions: [product, callout, embed],
     renderer: {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);

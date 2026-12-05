@@ -55,6 +55,7 @@ Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdo
 - **Custom blocks**:
   - `:::product {type slug} :::` becomes a card linking to the hub item, with `utm_source=yusufaiman.me&utm_medium=blog&utm_campaign=<slug>` (`ms/<slug>` for a Malay article).
   - `:::callout {type} … :::` becomes a highlighted note.
+  - `:::embed {url caption} :::` becomes a YouTube video or a social post (`src/lib/embeds.ts`). YouTube shows its thumbnail and loads the player on click; Instagram, Facebook, Threads, LinkedIn and TikTok load the platform's own embed lazily, with a "View on …" link. X and other links show as a link card. `EmbedEnhancer.tsx` handles the click and Instagram's height.
   - Products that are missing from the hub or unpublished are left out. The closing section skips products already shown in the text. Raw HTML in an article is shown as text, never run.
 - **Selling**: clicks on product cards are recorded as `buy_click` (with the item type) in `site_events`, so they show in the admin dashboard.
 - **SEO**:

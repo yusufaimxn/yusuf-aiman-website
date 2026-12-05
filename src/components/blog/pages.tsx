@@ -10,6 +10,7 @@ import { NewsletterForm } from "@/components/blog/NewsletterForm";
 import { NewsletterPopup } from "@/components/blog/NewsletterPopup";
 import { PostCard } from "@/components/blog/PostCard";
 import { ReadTracker } from "@/components/blog/ReadTracker";
+import { EmbedEnhancer } from "@/components/blog/EmbedEnhancer";
 import { StructuredData } from "@/components/seo/StructuredData";
 import {
   blogPath, blogUtm, fmtDate, ogImageUrl, getAllPosts, getCatalog, getPost, getPosts, postPath, postUrl, productCardHtml, relatedPosts, renderArticle, T, translationOf, type Lang,
@@ -248,6 +249,7 @@ export async function ArticlePage({ lang, slug }: { lang: Lang; slug: string }) 
 
             <div className="blog-prose" dangerouslySetInnerHTML={{ __html: html }} />
             <ReadTracker slug={post.slug} title={post.title} />
+            {html.includes("blog-embed") && <EmbedEnhancer />}
 
             {endProducts.length > 0 && <section className="blog-get" aria-labelledby="blog-get-title">
               <span className="eyebrow">{inlineProducts.length ? t.readyEyebrow : t.recommended}</span>
