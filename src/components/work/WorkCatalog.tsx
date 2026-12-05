@@ -4,7 +4,7 @@
 // Everything shown comes from the loaders in lib/content.ts, so whatever is added in the admin appears here.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowDownUp, ArrowUpRight, Check, ChevronDown, LayoutGrid, Search, X } from "lucide-react";
+import { ArrowDownUp, ArrowUpRight, Check, ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { skillCategories, type Project, type Skill } from "@/data/portfolio";
@@ -164,6 +164,20 @@ function ControlSelect<T extends string>({ icon, label, value, defaultValue, onC
 }
 
 // ---------- Catalogue ----------
+// Grid or list view. The choice is kept in this browser; the server always renders the grid.
+type View = "grid" | "list";
+const VIEW_KEY = "work-catalog-view";
+
+function ViewToggle({ value, onChange }: { value: View; onChange: (view: View) => void }) {
+  const options: [View, string, ReactNode][] = [
+    ["grid", "Grid view", <LayoutGrid key="grid" className="icon" aria-hidden="true" />],
+    ["list", "List view", <List key="list" className="icon" aria-hidden="true" />],
+  ];
+  return <div className="sf-view" role="group" aria-label="View">
+    {options.map(([view, label, icon]) => <button key={view} type="button" aria-pressed={value === view} aria-label={label} title={label} onClick={() => onChange(view)}>{icon}</button>)}
+  </div>;
+}
+
 export function WorkCatalog({ projects, experiences, skills, achievements, initialTab, titles, extras }: {
   projects: Project[]; experiences: Experience[]; skills: Skill[]; achievements: WorkAchievement[]; initialTab: WorkTab;
   /** Page titles and end-of-page text from the admin's Page SEO, per tab (WorkPage renders them on the server). */
@@ -176,6 +190,14 @@ export function WorkCatalog({ projects, experiences, skills, achievements, initi
   const [filters, setFilters] = useState<Record<WorkTab, string>>({ projects: "All", experience: "All", skills: "All", achievements: "All" });
   const [sorts, setSorts] = useState<Record<WorkTab, Sort>>({ projects: "default", experience: "default", skills: "default", achievements: "default" });
   const catalogRef = useRef<HTMLElement>(null);
+  const [view, setViewState] = useState<View>("grid");
+  useEffect(() => {
+    try { if (localStorage.getItem(VIEW_KEY) === "list") setViewState("list"); } catch { /* private mode */ }
+  }, []);
+  const setView = (next: View) => {
+    setViewState(next);
+    try { localStorage.setItem(VIEW_KEY, next); } catch { /* private mode */ }
+  };
 
   const sections = useMemo<Record<WorkTab, Item[]>>(() => ({
     projects: projects.map((project) => ({ key: project.slug, name: project.name, category: project.category, featured: Boolean(project.featured), card: (i) => <ProjectCard key={project.slug} project={project} index={i} /> })),
@@ -208,6 +230,7 @@ export function WorkCatalog({ projects, experiences, skills, achievements, initi
     <ControlSelect icon={<LayoutGrid className="icon" aria-hidden="true" />} label="Category" value={filter} defaultValue="All" onChange={setFilter}
       options={[["All", `All ${NOUN[tab][1]}`, items.length], ...categories.map((category): [string, string, number] => [category, labelOf(category), items.filter((item) => item.category === category).length])]} />
     <ControlSelect<Sort> icon={<ArrowDownUp className="icon" aria-hidden="true" />} label="Sort" value={sort} defaultValue="default" onChange={(value) => setSorts({ ...sorts, [tab]: value })} options={SORT_OPTIONS} />
+    <ViewToggle value={view} onChange={setView} />
   </div>;
 
   return <main className="storefront-home hub-page work-catalog">
@@ -230,7 +253,7 @@ export function WorkCatalog({ projects, experiences, skills, achievements, initi
           <div className="hub-inline-controls">{controls}</div>
         </div>
         {list.length
-          ? <div className="sf-grid">{list.map((item, i) => item.card(i))}</div>
+          ? <div className={`sf-grid${view === "list" ? " is-list" : ""}`}>{list.map((item, i) => item.card(i))}</div>
           : <div className="work-empty"><Search className="icon" aria-hidden="true" /><h3>No {NOUN[tab][1]} yet.</h3><p>{filter !== "All" ? "Try another category." : "New entries will appear here."}</p>{filter !== "All" && <button className="empty-clear" type="button" onClick={clearFilters}>Clear filters <X className="icon" aria-hidden="true" /></button>}</div>}
       </div>
     </section>
