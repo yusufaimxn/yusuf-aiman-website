@@ -1270,3 +1270,13 @@ main .resume-doc .resume-section > h2 { margin: 0 0 14px; padding-bottom: 8px; b
   .blog-card-link:hover, .blog-product:hover { transform: none; }
   .blog-card-link:hover .blog-card-media img { transform: none; }
 }
+
+/* Blog: language switch (index hero) and "read in the other language" link (article head) */
+.blog-langs { display: inline-flex; gap: 4px; margin-top: 22px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
+.blog-langs a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: var(--r-pill); color: var(--fg-2); font-size: 13px; font-weight: 500; transition: color var(--t-fast) ease, background var(--t-fast) ease; }
+.blog-langs a:hover { color: var(--fg); }
+.blog-langs a.active { background: var(--inv-bg); color: var(--inv-fg); }
+.blog-translation { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--fg-2); font-size: 13px; font-weight: 500; transition: border-color var(--t-fast) ease, color var(--t-fast) ease; }
+.blog-translation:hover { border-color: var(--fg); color: var(--fg); }
+.blog-head .blog-translation { display: flex; width: max-content; margin-left: auto; margin-right: auto; }
+@media (max-width: 560px) { .blog-head .blog-translation { margin-left: 0; } }

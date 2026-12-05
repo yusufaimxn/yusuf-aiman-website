@@ -62,6 +62,11 @@ Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdo
   - Open Graph is `type: article`, with published and modified times, section and tags.
   - Each article has BlogPosting and BreadcrumbList JSON-LD. It gets FAQPage too when it has an H2 "FAQ" followed by at least two H3 questions. `/blog` adds a Blog schema.
   - The sitemap lists `/blog`, each topic, and each article that is not noindex (with its cover).
+- **Bahasa Melayu**:
+  - Malay articles (`lang = ms`) have their own pages: `/ms/blog`, `/ms/blog/category/<slug>`, `/ms/blog/<slug>` and `/ms/blog/rss.xml`. English stays at `/blog`.
+  - The route files in `src/app/blog` and `src/app/ms/blog` are thin. The page code for both languages is in `src/components/blog/pages.tsx`, and the UI words are in the `T` dictionary in `src/lib/blog.ts` (product card words, callout labels and dates too).
+  - An English article and its Malay edition are linked by `translation_of` (either direction). When both exist, each page gets hreflang `en`, `ms` and `x-default` (English), a "Read in English / Baca dalam Bahasa Melayu" link, and the sitemap lists both as alternates. The blog index pages also link each other.
+  - Malay pages set `lang="ms"` on the page, `og:locale` `ms_MY` and `inLanguage: ms` in the schema. An FAQ section can be headed "Soalan Lazim".
 
 ## SEO
 

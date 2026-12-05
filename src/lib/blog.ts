@@ -11,13 +11,53 @@ import { hubUrl, siteUrl } from "@/lib/seo";
  * content is Markdown plus two blocks (see ADMIN-YUSUF-AIMAN/supabase/migrations/20261206000000_blog.sql):
  *   :::product {type="course" slug="x"} :::      a card for a hub item, linked to the hub
  *   :::callout {type="tip"} … :::                 a highlighted note
+ *
+ * Languages: English at /blog, Bahasa Melayu at /ms/blog. Two articles are translations of each other when
+ * one's translation_of is the other's id; their pages link to each other with hreflang.
  */
 
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 
+export type Lang = "en" | "ms";
+export const LANGS: Lang[] = ["en", "ms"];
+
+/** Words on the blog pages, per language. Article text itself comes from the admin. */
+export const T = {
+  en: {
+    locale: "en-MY", ogLocale: "en_MY", languageName: "English", home: "Home", blog: "Blog", category: "Category",
+    indexTitle: "Guides & notes.", indexIntro: "Plain-English guides on websites, apps and business software: what things cost, how to build them and what I learned shipping real projects.",
+    categoryIntro: (name: string) => `Every article on ${name.toLowerCase()}, newest first.`,
+    articles: "Articles", topics: "Topics", all: "All", minRead: "min read", read: "Read", updated: "Updated", onThisPage: "On this page", sections: "sections",
+    emptyTitle: "First articles are on the way.", emptyText: "Guides on building websites, apps and business systems. In the meantime, browse the resources, courses and apps on the hub.", visitHub: "Visit the hub",
+    hubEyebrow: "Hub", hubTitle: "Ebooks, courses, apps and services.", hubText: "Everything from these articles, ready to use: templates, step-by-step courses and done-for-you builds.", browseHub: "Browse the hub",
+    readyEyebrow: "Ready when you are", recommended: "Recommended", nextStep: "Take the next step.", furtherStep: "Take it further.",
+    share: "Share", writtenBy: "Written by Yusuf Aiman", authorBio: "Full-stack developer and founder of Omni Systems Technology in Cyberjaya. I build websites, apps and business systems, and write about what I learn along the way.",
+    workWithMe: "Work with me", keepReading: "Keep reading", moreArticles: "More articles.", tags: "Tags", switchTo: "Baca dalam Bahasa Melayu", otherIndex: "Bahasa Melayu",
+    callout: { tip: "Tip", note: "Note", warning: "Warning" } as Record<string, string>,
+  },
+  ms: {
+    locale: "ms-MY", ogLocale: "ms_MY", languageName: "Bahasa Melayu", home: "Utama", blog: "Blog", category: "Kategori",
+    indexTitle: "Panduan & catatan.", indexIntro: "Panduan mudah tentang laman web, aplikasi dan perisian perniagaan: berapa kosnya, cara membinanya dan apa yang saya pelajari daripada projek sebenar.",
+    categoryIntro: (name: string) => `Semua artikel tentang ${name.toLowerCase()}, yang terbaru dahulu.`,
+    articles: "Artikel", topics: "Topik", all: "Semua", minRead: "min bacaan", read: "Baca", updated: "Dikemas kini", onThisPage: "Kandungan", sections: "bahagian",
+    emptyTitle: "Artikel pertama akan datang.", emptyText: "Panduan membina laman web, aplikasi dan sistem perniagaan. Sementara itu, lihat sumber, kursus dan aplikasi di hub.", visitHub: "Lawati hub",
+    hubEyebrow: "Hub", hubTitle: "Ebook, kursus, aplikasi dan servis.", hubText: "Semua yang disebut dalam artikel ini, sedia untuk digunakan: templat, kursus langkah demi langkah dan servis siap bina.", browseHub: "Lihat hub",
+    readyEyebrow: "Bila anda bersedia", recommended: "Disyorkan", nextStep: "Langkah seterusnya.", furtherStep: "Pergi lebih jauh.",
+    share: "Kongsi", writtenBy: "Ditulis oleh Yusuf Aiman", authorBio: "Pembangun full-stack dan pengasas Omni Systems Technology di Cyberjaya. Saya membina laman web, aplikasi dan sistem perniagaan, dan menulis tentang apa yang saya pelajari.",
+    workWithMe: "Bekerja dengan saya", keepReading: "Teruskan membaca", moreArticles: "Artikel lain.", tags: "Tag", switchTo: "Read in English", otherIndex: "English",
+    callout: { tip: "Tip", note: "Nota", warning: "Amaran" } as Record<string, string>,
+  },
+} as const;
+
+/** /blog for English, /ms/blog for Malay. */
+export const blogPath = (lang: Lang) => (lang === "ms" ? "/ms/blog" : "/blog");
+export const postPath = (slug: string, lang: Lang = "en") => `${blogPath(lang)}/${slug}`;
+
 export type PostSummary = {
   id: string;
+  lang: Lang;
+  translationOf: string | null;
   slug: string;
   title: string;
   excerpt: string;
@@ -46,7 +86,7 @@ export type ProductType = "resource" | "course" | "app" | "service";
 export type ProductItem = { type: ProductType; slug: string; title: string; kind: string; text: string; image: string | null; price: string; url: string; cta: string };
 
 type PostRow = {
-  id: string; slug: string; title: string; excerpt: string; content?: string; cover_url: string | null; cover_alt: string | null; category: string; tags: string[] | null;
+  id: string; lang: Lang; translation_of: string | null; slug: string; title: string; excerpt: string; content?: string; cover_url: string | null; cover_alt: string | null; category: string; tags: string[] | null;
   seo_title?: string | null; seo_description?: string | null; focus_keyword?: string | null; products?: { type: ProductType; slug: string }[] | null;
   reading_minutes: number; word_count?: number; featured: boolean; noindex: boolean; published_at: string; updated_at: string;
 };
@@ -74,6 +114,8 @@ async function rest<T>(path: string, tags: string[]): Promise<T[]> {
 
 const summary = (row: PostRow): PostSummary => ({
   id: row.id,
+  lang: row.lang === "ms" ? "ms" : "en",
+  translationOf: row.translation_of ?? null,
   slug: row.slug,
   title: row.title,
   excerpt: row.excerpt,
@@ -89,17 +131,27 @@ const summary = (row: PostRow): PostSummary => ({
   updatedAt: row.updated_at,
 });
 
-const LIST_COLUMNS = "id,slug,title,excerpt,cover_url,cover_alt,category,tags,reading_minutes,featured,noindex,published_at,updated_at";
+const LIST_COLUMNS = "id,lang,translation_of,slug,title,excerpt,cover_url,cover_alt,category,tags,reading_minutes,featured,noindex,published_at,updated_at";
 
-/** Published English articles, newest first. */
-export const getPosts = cache(async (): Promise<PostSummary[]> => {
-  const rows = await rest<PostRow>(`blog_posts?select=${LIST_COLUMNS}&lang=eq.en&status=eq.published&order=published_at.desc&limit=500`, ["blog_posts"]);
+/** Published articles in both languages, newest first. */
+export const getAllPosts = cache(async (): Promise<PostSummary[]> => {
+  const rows = await rest<PostRow>(`blog_posts?select=${LIST_COLUMNS}&status=eq.published&order=published_at.desc&limit=1000`, ["blog_posts"]);
   return rows.map(summary);
 });
 
-export const getPost = cache(async (slug: string): Promise<Post | null> => {
+/** Published articles in one language, newest first. */
+export async function getPosts(lang: Lang = "en"): Promise<PostSummary[]> {
+  return (await getAllPosts()).filter((post) => post.lang === lang);
+}
+
+/** The same article in the other language, if it is published. */
+export function translationOf(post: Pick<PostSummary, "id" | "lang" | "translationOf">, all: PostSummary[]) {
+  return all.find((p) => p.lang !== post.lang && (p.translationOf === post.id || (post.translationOf !== null && post.translationOf === p.id))) ?? null;
+}
+
+export const getPost = cache(async (slug: string, lang: Lang = "en"): Promise<Post | null> => {
   if (!/^[a-z0-9-]{1,120}$/.test(slug)) return null;
-  const [row] = await rest<PostRow>(`blog_posts?select=*&lang=eq.en&status=eq.published&slug=eq.${slug}&limit=1`, ["blog_posts", `blog:${slug}`]);
+  const [row] = await rest<PostRow>(`blog_posts?select=*&lang=eq.${lang}&status=eq.published&slug=eq.${slug}&limit=1`, ["blog_posts", `blog:${lang}:${slug}`]);
   if (!row) return null;
   return {
     ...summary(row),
@@ -159,9 +211,25 @@ const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "
 const parseAttrs = (text = "") => Object.fromEntries([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
 const headingId = (text: string) => text.toLowerCase().replace(/<[^>]+>/g, "").replace(/&[a-z#0-9]+;/g, "").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "section";
 const plain = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
-const CALLOUT_LABEL: Record<string, string> = { tip: "Tip", note: "Note", warning: "Warning" };
+// Product wording in Malay. Titles and descriptions stay as written in the hub.
+const MS_WORDS: Record<string, string> = {
+  Free: "Percuma", "Coming soon": "Akan datang", Available: "Tersedia", "Get a quote": "Minta sebut harga",
+  "Download free": "Muat turun percuma", "Get it": "Dapatkan", "View course": "Lihat kursus", "See the app": "Lihat aplikasi",
+  Service: "Servis", Resource: "Sumber", App: "Aplikasi", Ebook: "Ebook",
+};
+function localise(item: ProductItem, lang: Lang): ProductItem {
+  if (lang === "en") return item;
+  const word = (text: string) => MS_WORDS[text] ?? text;
+  return {
+    ...item,
+    kind: /\bcourse$/.test(item.kind) ? `Kursus ${item.kind.replace(/\s*course$/, "").replace("Beginner", "pemula").replace("Intermediate", "pertengahan").replace("Advanced", "lanjutan")}`.trim() : word(item.kind),
+    price: item.price.startsWith("From ") ? `Dari ${item.price.slice(5)}` : word(item.price),
+    cta: word(item.cta),
+  };
+}
 
-export function productCardHtml(item: ProductItem, postSlug: string, variant: "inline" | "end" = "inline") {
+export function productCardHtml(raw: ProductItem, postSlug: string, variant: "inline" | "end" = "inline", lang: Lang = "en") {
+  const item = localise(raw, lang);
   const media = item.image
     ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" />`
     : `<span aria-hidden="true">${escapeHtml(item.title.slice(0, 1))}</span>`;
@@ -177,7 +245,8 @@ export type Faq = { question: string; answer: string };
 export type Rendered = { html: string; headings: Heading[]; faq: Faq[]; inlineProducts: string[] };
 
 /** Article HTML plus its table of contents and FAQ (an H2 "FAQ" followed by H3 questions). */
-export function renderArticle(markdown: string, catalog: Map<string, ProductItem>, postSlug: string): Rendered {
+export function renderArticle(markdown: string, catalog: Map<string, ProductItem>, postSlug: string, lang: Lang = "en"): Rendered {
+  const CALLOUT_LABEL = T[lang].callout;
   const headings: Heading[] = [];
   const used = new Map<string, number>();
   const inlineProducts: string[] = [];
@@ -195,7 +264,7 @@ export function renderArticle(markdown: string, catalog: Map<string, ProductItem
       const item = catalog.get(`${type}:${slug}`);
       if (!item) return "";
       inlineProducts.push(`${type}:${slug}`);
-      return productCardHtml(item, postSlug);
+      return productCardHtml(item, postSlug, "inline", lang);
     },
   };
 
@@ -264,7 +333,7 @@ function extractFaq(tokens: ReturnType<Marked["lexer"]>, marked: Marked): Faq[] 
   for (const token of tokens) {
     if (token.type === "heading") {
       const text = plain(marked.parseInline(token.text) as string);
-      if (token.depth === 2) { flush(); inFaq = /\b(faq|frequently asked|questions)\b/i.test(text); continue; }
+      if (token.depth === 2) { flush(); inFaq = /\b(faq|frequently asked|questions|soalan lazim|soalan)\b/i.test(text); continue; }
       if (inFaq && token.depth === 3) { flush(); current = { question: text, parts: [] }; continue; }
     }
     if (inFaq && current && (token.type === "paragraph" || token.type === "list")) current.parts.push(plain(marked.parser([token])));
@@ -277,7 +346,7 @@ function extractFaq(tokens: ReturnType<Marked["lexer"]>, marked: Marked): Faq[] 
  * Helpers for pages
  * ------------------------------------------------------------------------- */
 
-export const fmtDate = (value: string) => new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(value));
+export const fmtDate = (value: string, lang: Lang = "en") => new Intl.DateTimeFormat(T[lang].locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(value));
 
 /** Up to `limit` other posts, closest first: same category, shared tags, then newest. */
 export function relatedPosts(posts: PostSummary[], post: PostSummary, limit = 3) {
@@ -289,4 +358,4 @@ export function relatedPosts(posts: PostSummary[], post: PostSummary, limit = 3)
     .map(({ p }) => p);
 }
 
-export const postUrl = (slug: string) => `${siteUrl}/blog/${slug}`;
+export const postUrl = (slug: string, lang: Lang = "en") => `${siteUrl}${postPath(slug, lang)}`;

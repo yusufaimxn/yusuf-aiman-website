@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Heading } from "@/lib/blog";
 
 /** "On this page": the article's H2/H3s, with the one being read highlighted. */
-export function ArticleToc({ headings }: { headings: Heading[] }) {
+export function ArticleToc({ headings, title = "On this page" }: { headings: Heading[]; title?: string }) {
   const [active, setActive] = useState(headings[0]?.id);
   useEffect(() => {
     const els = headings.map((h) => document.getElementById(h.id)).filter(Boolean) as HTMLElement[];
@@ -21,8 +21,8 @@ export function ArticleToc({ headings }: { headings: Heading[] }) {
   }, [headings]);
 
   return (
-    <nav className="blog-toc" aria-label="On this page">
-      <p className="blog-toc-title">On this page</p>
+    <nav className="blog-toc" aria-label={title}>
+      <p className="blog-toc-title">{title}</p>
       <ol>
         {headings.map((h) => (
           <li key={h.id} className={`is-h${h.level}${active === h.id ? " is-active" : ""}`}>

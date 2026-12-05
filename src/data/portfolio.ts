@@ -627,7 +627,7 @@ export const navItems: { label: string; href: string; match?: string[] }[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Work", href: "/projects", match: workPaths },
-  { label: "Blog", href: "/blog" },
+  { label: "Blog", href: "/blog", match: ["/blog", "/ms/blog"] },
   { label: "Resume", href: "/resume" },
   { label: "Contact", href: "/contact" },
 ];
@@ -641,6 +641,7 @@ export const searchPages = [
   { label: "Skills", href: "/skills" },
   { label: "Achievements", href: "/achievements" },
   { label: "Blog", href: "/blog" },
+  { label: "Blog (Bahasa Melayu)", href: "/ms/blog" },
   { label: "Resume", href: "/resume" },
   { label: "Contact", href: "/contact" },
 ];
