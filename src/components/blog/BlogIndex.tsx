@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { NewsletterForm } from "@/components/blog/NewsletterForm";
 import { PostCard } from "@/components/blog/PostCard";
 import { blogPath, T, type Lang, type PostSummary } from "@/lib/blog";
 import { hubUrl } from "@/lib/seo";
@@ -46,6 +47,8 @@ export function BlogIndex({ lang, posts, allPosts, title, intro, activeCategory 
         {featured && <PostCard post={featured} large priority />}
         {rest.length > 0 && <div className="blog-grid">{rest.map((post, i) => <PostCard key={post.slug} post={post} priority={!featured && i < 3} />)}</div>}
       </div>
+
+      {posts.length > 0 && <div className="container"><NewsletterForm lang={lang} variant="index" /></div>}
 
       <section className="container blog-hub-cta">
         <div>

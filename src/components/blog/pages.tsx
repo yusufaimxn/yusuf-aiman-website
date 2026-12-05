@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowUpRight, Languages } from "lucide-react";
 import { ArticleToc } from "@/components/blog/ArticleToc";
 import { BlogIndex } from "@/components/blog/BlogIndex";
 import { HtmlLang } from "@/components/blog/HtmlLang";
+import { NewsletterForm } from "@/components/blog/NewsletterForm";
 import { PostCard } from "@/components/blog/PostCard";
 import { ReadTracker } from "@/components/blog/ReadTracker";
 import { StructuredData } from "@/components/seo/StructuredData";
@@ -252,6 +253,8 @@ export async function ArticlePage({ lang, slug }: { lang: Lang; slug: string }) 
               <h2 id="blog-get-title">{endProducts.length === 1 ? t.nextStep : t.furtherStep}</h2>
               <div className="blog-get-list" dangerouslySetInnerHTML={{ __html: endProducts.map((item) => productCardHtml(item, post.slug, "end", lang)).join("") }} />
             </section>}
+
+            <NewsletterForm lang={lang} />
 
             <footer className="blog-foot">
               {post.tags.length > 0 && <ul className="blog-tags" aria-label={t.tags}>{post.tags.map((tag) => <li key={tag}>#{tag}</li>)}</ul>}

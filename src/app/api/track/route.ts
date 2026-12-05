@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 const SUPABASE_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 
-const EVENTS = new Set(["page_view", "resume_download", "contact_submit", "outbound_click", "buy_click", "article_read"]);
+const EVENTS = new Set(["page_view", "resume_download", "contact_submit", "outbound_click", "buy_click", "article_read", "newsletter_signup"]);
 // buy_click: a product card in a blog article (resource, course, app or service on the hub).
 // article_read: a reader reached the end of a blog article (components/blog/ReadTracker.tsx).
 const TYPES = new Set(["project", "resume", "page", "link", "resource", "course", "app", "service"]);

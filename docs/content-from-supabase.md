@@ -63,6 +63,11 @@ Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdo
   - **Share image**: each article gets its own 1200×630 card at `/blog/<slug>/og.png` (and `/ms/blog/<slug>/og.png`), drawn by `components/blog/og.tsx` with `next/og`. It shows the topic, title, author and reading time in the site's style, with the cover on the right when it is a JPG or PNG. Open Graph, X and the schema point at it with `?v=<last saved>`, so an edited article gets a fresh image. Fonts are in `src/assets/og/` (Inter and JetBrains Mono, OFL); `next.config.ts` ships them with the route.
   - Each article has BlogPosting and BreadcrumbList JSON-LD. It gets FAQPage too when it has an H2 "FAQ" followed by at least two H3 questions. `/blog` adds a Blog schema.
   - The sitemap lists `/blog`, each topic, and each article that is not noindex (with its cover).
+- **Newsletter**: a sign-up box (`components/blog/NewsletterForm.tsx`, words in `lib/newsletter.ts`) at the end of every article and on the blog index, in the page's language.
+  - It posts to `/api/newsletter`. The route rate-limits with Upstash (6 per 10 minutes per visitor), drops honeypot hits, and calls the Supabase Edge Function `newsletter`, which stores the address and emails a confirmation link (double opt-in).
+  - `/newsletter/confirm` and `/newsletter/unsubscribe` (noindex) handle the links in those emails. `?lang=ms` shows them in Malay.
+  - A sign-up is recorded as `newsletter_signup` in `site_events` (no address).
+  - Setup and the admin list: `ADMIN-YUSUF-AIMAN/README.md` → Newsletter.
 - **Bahasa Melayu**:
   - Malay articles (`lang = ms`) have their own pages: `/ms/blog`, `/ms/blog/category/<slug>`, `/ms/blog/<slug>` and `/ms/blog/rss.xml`. English stays at `/blog`.
   - The route files in `src/app/blog` and `src/app/ms/blog` are thin. The page code for both languages is in `src/components/blog/pages.tsx`, and the UI words are in the `T` dictionary in `src/lib/blog.ts` (product card words, callout labels and dates too).
