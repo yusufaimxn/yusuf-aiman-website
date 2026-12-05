@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { NewsletterForm } from "@/components/blog/NewsletterForm";
+import { NewsletterPopup } from "@/components/blog/NewsletterPopup";
 import { PostCard } from "@/components/blog/PostCard";
 import { blogPath, T, type Lang, type PostSummary } from "@/lib/blog";
 import { hubUrl } from "@/lib/seo";
@@ -49,6 +50,7 @@ export function BlogIndex({ lang, posts, allPosts, title, intro, activeCategory 
       </div>
 
       {posts.length > 0 && <div className="container"><NewsletterForm lang={lang} variant="index" /></div>}
+      {posts.length > 0 && <NewsletterPopup lang={lang} trigger="index" />}
 
       <section className="container blog-hub-cta">
         <div>

@@ -7,6 +7,7 @@ import { ArticleToc } from "@/components/blog/ArticleToc";
 import { BlogIndex } from "@/components/blog/BlogIndex";
 import { HtmlLang } from "@/components/blog/HtmlLang";
 import { NewsletterForm } from "@/components/blog/NewsletterForm";
+import { NewsletterPopup } from "@/components/blog/NewsletterPopup";
 import { PostCard } from "@/components/blog/PostCard";
 import { ReadTracker } from "@/components/blog/ReadTracker";
 import { StructuredData } from "@/components/seo/StructuredData";
@@ -255,6 +256,7 @@ export async function ArticlePage({ lang, slug }: { lang: Lang; slug: string }) 
             </section>}
 
             <NewsletterForm lang={lang} />
+            <NewsletterPopup lang={lang} trigger="article" />
 
             <footer className="blog-foot">
               {post.tags.length > 0 && <ul className="blog-tags" aria-label={t.tags}>{post.tags.map((tag) => <li key={tag}>#{tag}</li>)}</ul>}

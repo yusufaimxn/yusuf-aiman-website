@@ -2,6 +2,9 @@
 // The sign-up itself: components/blog/NewsletterForm → /api/newsletter → Supabase Edge Function `newsletter` (double opt-in).
 export type NewsletterLang = "en" | "ms";
 
+/** Set in localStorage once someone signs up here, so the popup stops asking. */
+export const SUBSCRIBED_KEY = "ya-newsletter";
+
 export const N = {
   en: {
     eyebrow: "Newsletter",
@@ -28,6 +31,11 @@ export const N = {
     unsubDoneTitle: "You're unsubscribed.",
     unsubDoneText: "You won't get any more newsletter emails. Changed your mind? Sign up again from any article.",
     backToBlog: "Back to the blog",
+    popupTitle: "Enjoying this guide?",
+    popupIndexTitle: "Get new guides by email.",
+    popupText: "Get the next one in your inbox: one short email per new guide, no spam.",
+    notNow: "Not now",
+    close: "Close",
   },
   ms: {
     eyebrow: "Newsletter",
@@ -54,5 +62,10 @@ export const N = {
     unsubDoneTitle: "Langganan anda sudah dihentikan.",
     unsubDoneText: "Anda tidak akan menerima emel newsletter lagi. Ubah fikiran? Daftar semula dari mana-mana artikel.",
     backToBlog: "Kembali ke blog",
+    popupTitle: "Suka panduan ini?",
+    popupIndexTitle: "Dapatkan panduan baharu melalui emel.",
+    popupText: "Terima panduan seterusnya terus ke emel anda: satu emel ringkas setiap panduan baharu, tiada spam.",
+    notNow: "Lain kali",
+    close: "Tutup",
   },
 } as const;

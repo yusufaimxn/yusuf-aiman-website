@@ -20,9 +20,20 @@ function getLimiter() {
   return limiter;
 }
 
-const answer = (body: Record<string, unknown>, status = 200) => Response.json(body, { status });
+// The hub (hub.yusufaiman.me) signs readers up from its download box through this route too.
+const HUB_ORIGINS = new Set(["https://hub.yusufaiman.me", "http://localhost:5173", "http://127.0.0.1:5173"]);
+function cors(request: Request): Record<string, string> {
+  const origin = request.headers.get("origin") || "";
+  return HUB_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", "Access-Control-Max-Age": "86400", Vary: "Origin" } : { Vary: "Origin" };
+}
+
+export function OPTIONS(request: Request) {
+  return new Response(null, { status: 204, headers: cors(request) });
+}
 
 export async function POST(request: Request) {
+  const headers = cors(request);
+  const answer = (body: Record<string, unknown>, status = 200) => Response.json(body, { status, headers });
   if (Number(request.headers.get("content-length") || 0) > 4000) return answer({ ok: false, error: "invalid" }, 413);
   let body: Record<string, unknown>;
   try {

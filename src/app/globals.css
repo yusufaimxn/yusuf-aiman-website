@@ -1302,6 +1302,24 @@ main .resume-doc .resume-section > h2 { margin: 0 0 14px; padding-bottom: 8px; b
 .blog-newsletter-error { color: #dc2626; }
 :root[data-theme='dark'] .blog-newsletter-error, :root[data-theme='dark'] .blog-newsletter-field.has-error { color: #f87171; border-color: #f87171; }
 .blog-newsletter-done { display: inline-flex; align-items: center; gap: 10px; justify-self: start; margin: 0; padding: 10px 16px; border-radius: var(--r-pill); background: var(--bg-subtle, var(--surface)); color: var(--fg); font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+
+/* Newsletter popup: a card that slides in at the bottom right (a sheet on phones). NewsletterPopup.tsx */
+.newsletter-popup { position: fixed; right: 24px; bottom: 24px; z-index: 60; width: min(400px, calc(100vw - 32px)); padding: 4px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 24px 60px rgba(0, 0, 0, .18), 0 2px 8px rgba(0, 0, 0, .06); animation: newsletter-popup-in .35s cubic-bezier(.2, .8, .2, 1) both; }
+.newsletter-popup .blog-newsletter.is-popup { grid-template-columns: 1fr; gap: 16px; margin: 0; padding: 24px 22px 14px; border: 0; background: none; }
+.newsletter-popup .blog-newsletter.is-popup h2 { padding-right: 32px; font-size: 22px; }
+.newsletter-popup .blog-newsletter-copy p { font-size: 14px; }
+.newsletter-popup .blog-newsletter-field { flex-wrap: wrap; padding: 6px; border-radius: 16px; }
+.newsletter-popup .blog-newsletter-field svg { margin-left: 8px; }
+.newsletter-popup .blog-newsletter-field input { flex-basis: calc(100% - 40px); }
+.newsletter-popup .blog-newsletter-field .button { width: 100%; justify-content: center; }
+.newsletter-popup .blog-newsletter-fine, .newsletter-popup .blog-newsletter-error { margin-left: 4px; }
+.newsletter-popup-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--fg-2); cursor: pointer; }
+.newsletter-popup-close:hover { background: var(--bg-subtle, var(--line)); color: var(--fg); }
+.newsletter-popup-later { display: block; margin: 0 auto 10px; padding: 6px 12px; border: 0; background: none; color: var(--fg-3); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.newsletter-popup-later:hover { color: var(--fg); }
+@keyframes newsletter-popup-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .newsletter-popup { animation: none; } }
+@media (max-width: 640px) { .newsletter-popup { right: 8px; bottom: 8px; left: 8px; width: auto; padding-bottom: env(safe-area-inset-bottom); } }
 @media (max-width: 760px) {
   .blog-newsletter, .blog-newsletter.is-index { grid-template-columns: 1fr; gap: 20px; padding: 24px 20px; }
   .blog-newsletter-field { flex-wrap: wrap; padding: 6px; border-radius: 16px; }

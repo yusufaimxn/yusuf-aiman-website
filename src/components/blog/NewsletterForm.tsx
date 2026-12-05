@@ -3,13 +3,19 @@
 import { useId, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Mail } from "lucide-react";
 import { trackEvent } from "@/components/analytics/Tracker";
-import { N, type NewsletterLang } from "@/lib/newsletter";
+import { N, SUBSCRIBED_KEY, type NewsletterLang } from "@/lib/newsletter";
 
 type State = "idle" | "sending" | "done" | "error";
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/** Sign-up box for new guides (double opt-in: the reader confirms by email). Used at the end of articles and on /blog. */
-export function NewsletterForm({ lang, variant = "article" }: { lang: NewsletterLang; variant?: "article" | "index" }) {
+/** Sign-up box for new guides (double opt-in: the reader confirms by email). Used at the end of articles, on /blog and in NewsletterPopup. */
+export function NewsletterForm({ lang, variant = "article", title, text, onDone }: {
+  lang: NewsletterLang;
+  variant?: "article" | "index" | "popup";
+  title?: string;
+  text?: string;
+  onDone?: () => void;
+}) {
   const t = N[lang];
   const id = useId();
   const [email, setEmail] = useState("");
@@ -32,6 +38,8 @@ export function NewsletterForm({ lang, variant = "article" }: { lang: Newsletter
       const result = await response.json().catch(() => ({ ok: false }));
       if (result.ok) {
         setState("done");
+        try { localStorage.setItem(SUBSCRIBED_KEY, "subscribed"); } catch { /* private mode */ }
+        onDone?.();
         trackEvent({ event: "newsletter_signup", itemType: "page", title: lang === "ms" ? "Malay blog" : "English blog" });
         return;
       }
@@ -47,8 +55,8 @@ export function NewsletterForm({ lang, variant = "article" }: { lang: Newsletter
     <section className={`blog-newsletter is-${variant}`} aria-labelledby={`${id}-title`}>
       <div className="blog-newsletter-copy">
         <span className="eyebrow">{t.eyebrow}</span>
-        <h2 id={`${id}-title`}>{state === "done" ? t.doneTitle : t.title}</h2>
-        <p>{state === "done" ? t.doneText : t.text}</p>
+        <h2 id={`${id}-title`}>{state === "done" ? t.doneTitle : title ?? t.title}</h2>
+        <p>{state === "done" ? t.doneText : text ?? t.text}</p>
       </div>
       {state === "done" ? (
         <p className="blog-newsletter-done" role="status"><Check size={18} aria-hidden="true" /> {email.trim()}</p>

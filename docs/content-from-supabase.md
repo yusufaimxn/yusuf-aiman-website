@@ -64,7 +64,9 @@ Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdo
   - Each article has BlogPosting and BreadcrumbList JSON-LD. It gets FAQPage too when it has an H2 "FAQ" followed by at least two H3 questions. `/blog` adds a Blog schema.
   - The sitemap lists `/blog`, each topic, and each article that is not noindex (with its cover).
 - **Newsletter**: a sign-up box (`components/blog/NewsletterForm.tsx`, words in `lib/newsletter.ts`) at the end of every article and on the blog index, in the page's language.
+  - **Popup** (`components/blog/NewsletterPopup.tsx`): a small card at the bottom right (a sheet on phones). It appears once per visit, when the reader is halfway through an article or after 20 seconds on the index, and not while the box at the end is on screen. Closing it keeps it away for 14 days (`ya-newsletter-dismissed` in localStorage). A sign-up sets `ya-newsletter` = `subscribed`, and it never shows again.
   - It posts to `/api/newsletter`. The route rate-limits with Upstash (6 per 10 minutes per visitor), drops honeypot hits, and calls the Supabase Edge Function `newsletter`, which stores the address and emails a confirmation link (double opt-in).
+  - The hub's download box uses the same route. CORS allows `https://hub.yusufaiman.me` and `localhost:5173`.
   - `/newsletter/confirm` and `/newsletter/unsubscribe` (noindex) handle the links in those emails. `?lang=ms` shows them in Malay.
   - A sign-up is recorded as `newsletter_signup` in `site_events` (no address).
   - Setup and the admin list: `ADMIN-YUSUF-AIMAN/README.md` → Newsletter.
