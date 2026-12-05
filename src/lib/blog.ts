@@ -200,6 +200,9 @@ export const getCatalog = cache(async (): Promise<Map<string, ProductItem>> => {
   return new Map(lists.flat().map((item) => [`${item.type}:${item.slug}`, item]));
 });
 
+/** An article's generated share image (components/blog/og.tsx). v changes whenever it is saved, so platforms fetch it again. */
+export const ogImageUrl = (post: Pick<PostSummary, "slug" | "lang" | "updatedAt">) => `${postUrl(post.slug, post.lang)}/og.png?v=${new Date(post.updatedAt).getTime().toString(36)}`;
+
 /** utm_campaign for links out of an article: its slug, prefixed "ms/" for Malay ones (the same slug can exist in both). */
 export const campaignKey = (postSlug: string, lang: Lang = "en") => (lang === "en" ? postSlug : `${lang}/${postSlug}`);
 /** A hub link that tells the hub's analytics which article sent the visitor (stored there as campaign "blog:<key>"). */

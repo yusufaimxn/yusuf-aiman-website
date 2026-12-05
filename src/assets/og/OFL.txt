@@ -1,0 +1,2 @@
+Inter (Rasmus Andersson) and JetBrains Mono (JetBrains) are licensed under the SIL Open Font License, Version 1.1.
+https://openfontlicense.org — used here only to draw the blog's share images (src/components/blog/og.tsx).

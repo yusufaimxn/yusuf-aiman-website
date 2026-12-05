@@ -60,6 +60,7 @@ Articles are written in the admin (`/blog`) and stored in `blog_posts` as Markdo
 - **SEO**:
   - The title and description come from the SEO fields, or else from the title and summary.
   - Open Graph is `type: article`, with published and modified times, section and tags.
+  - **Share image**: each article gets its own 1200×630 card at `/blog/<slug>/og.png` (and `/ms/blog/<slug>/og.png`), drawn by `components/blog/og.tsx` with `next/og`. It shows the topic, title, author and reading time in the site's style, with the cover on the right when it is a JPG or PNG. Open Graph, X and the schema point at it with `?v=<last saved>`, so an edited article gets a fresh image. Fonts are in `src/assets/og/` (Inter and JetBrains Mono, OFL); `next.config.ts` ships them with the route.
   - Each article has BlogPosting and BreadcrumbList JSON-LD. It gets FAQPage too when it has an H2 "FAQ" followed by at least two H3 questions. `/blog` adds a Blog schema.
   - The sitemap lists `/blog`, each topic, and each article that is not noindex (with its cover).
 - **Bahasa Melayu**:

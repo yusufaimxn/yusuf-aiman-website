@@ -10,7 +10,7 @@ import { PostCard } from "@/components/blog/PostCard";
 import { ReadTracker } from "@/components/blog/ReadTracker";
 import { StructuredData } from "@/components/seo/StructuredData";
 import {
-  blogPath, blogUtm, fmtDate, getAllPosts, getCatalog, getPost, getPosts, postPath, postUrl, productCardHtml, relatedPosts, renderArticle, T, translationOf, type Lang,
+  blogPath, blogUtm, fmtDate, ogImageUrl, getAllPosts, getCatalog, getPost, getPosts, postPath, postUrl, productCardHtml, relatedPosts, renderArticle, T, translationOf, type Lang,
 } from "@/lib/blog";
 import { createBreadcrumbSchema, createPageMetadata, hubUrl, siteUrl } from "@/lib/seo";
 
@@ -140,7 +140,8 @@ export async function articleMetadata(lang: Lang, slug: string): Promise<Metadat
     type: "article",
     noIndex: post.noindex,
     keywords: [...(post.focusKeyword ? [post.focusKeyword] : []), post.category, ...post.tags],
-    image: post.coverUrl ? { url: post.coverUrl, alt: post.coverAlt || post.title } : undefined,
+    // The generated card (title, topic, author) shares better than a bare cover, which may be any size.
+    image: { url: ogImageUrl(post), width: 1200, height: 630, alt: post.title },
   });
   const withLang = withLanguages(meta, lang, path, other && !other.noindex ? { [other.lang]: postPath(other.slug, other.lang) } : {});
   return {
@@ -178,7 +179,7 @@ export async function ArticlePage({ lang, slug }: { lang: Lang; slug: string }) 
       "@id": `${url}#article`,
       headline: post.title,
       description: post.seoDescription || post.excerpt,
-      ...(post.coverUrl ? { image: [post.coverUrl] } : {}),
+      image: [...(post.coverUrl ? [post.coverUrl] : []), ogImageUrl(post)],
       datePublished: post.publishedAt,
       dateModified: post.updatedAt,
       author: { "@id": `${siteUrl}/#person`, "@type": "Person", name: "Yusuf Aiman", url: `${siteUrl}/about` },
